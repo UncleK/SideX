@@ -130,15 +130,17 @@ test('x-web writes fail before sending if the native Relay environment is unavai
 test('x-web replies retain the 280-character boundary, exact recipient, media and original success payload', async t => {
   const success = { data: { create_tweet: { tweet_results: { result: tweet('999', '123') } } }, extensions: { trace: 'native-confirmation' } };
   const downvoteProvider = '__relay_internal__pv__replydownvoteenabledrelayprovider';
+  const sportsProvider = '__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider';
   let fixture;
   const b = bridge(null, w => { fixture = xWebBridgeFixture(w, { respond: ({ variables }) =>
-    Object.hasOwn(variables, downvoteProvider) ? success : new w.Error('HTTP 422: missing Relay variable') }); });
+    Object.hasOwn(variables, downvoteProvider) && Object.hasOwn(variables, sportsProvider)
+      ? success : new w.Error('HTTP 422: missing Relay variable') }); });
   t.after(() => b.w.close());
   for (const [text, name, id, mediaIds] of [
-    ['x'.repeat(280), 'CreateTweet', 'JUPTZ5nUJjopwMyPw0DYiQ', []],
-    ['x'.repeat(281), 'createTweetNoteTweetMutation', '8TlLvl0sHLceb7rlGZZ6bg', ['456']],
-    ['https://example.com/' + 'a'.repeat(350), 'CreateTweet', 'JUPTZ5nUJjopwMyPw0DYiQ', []],
-    ['', 'CreateTweet', 'JUPTZ5nUJjopwMyPw0DYiQ', ['456']]
+    ['x'.repeat(280), 'CreateTweet', 'zwIl3gzlDzG3cQHr9V4fZg', []],
+    ['x'.repeat(281), 'createTweetNoteTweetMutation', 'Bon3Eb993oBh37byIClZbw', ['456']],
+    ['https://example.com/' + 'a'.repeat(350), 'CreateTweet', 'zwIl3gzlDzG3cQHr9V4fZg', []],
+    ['', 'CreateTweet', 'zwIl3gzlDzG3cQHr9V4fZg', ['456']]
   ]) {
     const result = await b.send({ type: 'CREATE_REPLY', tweetId: '123', text, mediaIds });
     assert.deepEqual(result, success);
@@ -153,6 +155,8 @@ test('x-web replies retain the 280-character boundary, exact recipient, media an
     assert.equal(Object.hasOwn(variables, 'disallowed_reply_options'), false);
     assert.equal(Object.hasOwn(variables, 'semantic_annotation_ids'), false);
     assert.equal(variables[downvoteProvider], false);
+    assert.equal(variables[sportsProvider], false);
+    assert.equal(Object.hasOwn(variables, '__relay_internal__pv__sportspostcontextenabledrelayprovider'), false);
     assert.equal(variables.__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider, true);
   }
   assert.equal(fixture.calls.length, 4);
@@ -170,6 +174,29 @@ test('x-web long-reply failure is returned without a second publication or mutat
   assert.equal(fixture.calls.length, 1);
   assert.equal(fixture.calls[0].operation.name, 'createTweetNoteTweetMutation');
   assert.equal(b.requests.length, 0);
+});
+
+test('x-web uses newly observed reply providers with the matching ID and the current draft', async t => {
+  let fixture;
+  const b = bridge(null, w => { fixture = xWebBridgeFixture(w); });
+  t.after(() => b.w.close());
+  const newProvider = '__relay_internal__pv__newreplyprovider';
+  for (const [name, text] of [['CreateTweet', 'new reply'], ['createTweetNoteTweetMutation', 'x'.repeat(281)]]) {
+    await b.w.fetch(`https://api.x.com/graphql/new-${name}/${name}`, { method: 'POST', body: JSON.stringify({
+      variables: { [newProvider]: true, tweet_text: 'observed text', reply: { in_reply_to_tweet_id: '999' },
+        media: { media_entities: [{ media_id: '999' }] } }
+    }) });
+    await b.send({ type: 'CREATE_REPLY', tweetId: '123', text });
+    const call = fixture.calls.at(-1);
+    assert.equal(call.operation.id, `new-${name}`);
+    assert.deepEqual(Object.keys(call.variables).sort(), [newProvider, 'reply', 'tweet_text'].sort());
+    assert.equal(call.variables[newProvider], true);
+    assert.equal(call.variables.tweet_text, text);
+    assert.equal(call.variables.reply.in_reply_to_tweet_id, '123');
+  }
+  await b.w.fetch('https://api.x.com/graphql/another-id/CreateTweet', { method: 'POST' });
+  await assert.rejects(b.send({ type: 'CREATE_REPLY', tweetId: '123', text: 'Draft' }), /X_REPLY_CONTRACT_UNAVAILABLE/);
+  assert.equal(fixture.calls.length, 2);
 });
 
 test('deep x-web providers open replies and quoted posts for the exact requested ID without fetching or publishing', async t => {
@@ -280,7 +307,7 @@ test('all six toggle operations map desired state to the correct X action', asyn
 });
 
 test('official translation uses the observed Grok contract and parses result.text', async t => {
-  const b = bridge(() => ({ ok: true, json: async () => ({ result: { content_type: 'POST', text: '官方译文' } }) }));
+  const b = bridge(() => new Response(JSON.stringify({ result: { content_type: 'POST', text: '官方译文' } }, null, 2)));
   t.after(() => b.w.close());
   const result = await b.send({ type: 'TRANSLATE_TWEET', tweetId: '123', destLang: 'zh' });
   const last = b.requests.at(-1);
@@ -289,6 +316,30 @@ test('official translation uses the observed Grok contract and parses result.tex
   assert.deepEqual(JSON.parse(last.body), { content_type: 'POST', id: '123', dst_lang: 'zh' });
   assert.equal(result.provider, 'X / Grok');
   assert.equal(result.translation, '官方译文');
+});
+
+test('X translation assembles POST chunks and leaves poll text out of the post', async t => {
+  const frames = [
+    { result: { content_type: 'POST', text: '第一句。', src_lang: 'en' } },
+    { result: { content_type: 'POLL', text: 'Poll choice' } },
+    { result: { content_type: 'POST', entities: {} } },
+    { result: { content_type: 'POST', text: '\n第二句。' } }
+  ];
+  const b = bridge(() => new Response(frames.map(frame => JSON.stringify(frame)).join('\r\n') + '\r\n'));
+  t.after(() => b.w.close());
+  const result = await b.send({ type: 'TRANSLATE_TWEET', tweetId: '123', destLang: 'zh' });
+  assert.equal(result.translation, '第一句。\n第二句。');
+  assert.equal(result.sourceLanguage, 'en');
+});
+
+test('X translation rejects an error after partial text or a malformed frame', async t => {
+  for (const [frame, error] of [['{"error":{"code":1,"message":"failed"}}', /X_TRANSLATION_SERVER_ERROR/],
+    ['{"result":', /X_TRANSLATION_INVALID_RESPONSE/]]) {
+    const b = bridge(() => new Response('{"result":{"content_type":"POST","text":"Partial"}}\n' + frame));
+    t.after(() => b.w.close());
+    await assert.rejects(b.send({ type: 'TRANSLATE_TWEET', tweetId: '123', destLang: 'zh' }), error);
+    assert.equal(b.requests.length, 1);
+  }
 });
 
 test('translation failures remain actionable and never silently call Google', async t => {
@@ -305,6 +356,28 @@ test('captured official feature switches stay false when X disabled them', async
   await b.w.fetch(url.href);
   await assert.rejects(b.send({ type: 'FETCH_USER_PROFILE', screenName: 'reader' }));
   assert.deepEqual(JSON.parse(b.requests.at(-1).url.searchParams.get('features')), { enabled: true, disabled: false });
+});
+
+test('x-web profile fallback pairs the current ID and native variables with the requested user', async t => {
+  const b = bridge(null, w => { w.document.head.innerHTML = '<script src="https://abs.twimg.com/x-web/x-web/entry-client-test.js"></script>'; });
+  t.after(() => b.w.close());
+  const moneyProvider = '__relay_internal__pv__xclientsfeaturesappviewercansendmoneyrelayprovider';
+  await assert.rejects(b.send({ type: 'FETCH_USER_PROFILE', screenName: 'reader' }), /未找到用户信息/);
+  const first = b.requests.at(-1).url;
+  assert.equal(first.pathname, '/graphql/Vs4wvILQLHuuofaxvQV6cA/UserByScreenName');
+  const defaults = JSON.parse(first.searchParams.get('variables'));
+  assert.equal(defaults[moneyProvider], false);
+  assert.equal(defaults.screenName, 'reader');
+
+  const url = new URL('https://api.x.com/graphql/new-native-id/UserByScreenName');
+  url.searchParams.set('variables', JSON.stringify({ screenName: 'other', withIdentity: true,
+    __relay_internal__pv__newprofileprovider: true }));
+  await b.w.fetch(url.toString());
+  await assert.rejects(b.send({ type: 'FETCH_USER_PROFILE', screenName: 'reader' }), /未找到用户信息/);
+  const next = b.requests.at(-1).url;
+  assert.equal(next.pathname, url.pathname);
+  assert.deepEqual(JSON.parse(next.searchParams.get('variables')),
+    { screenName: 'reader', withIdentity: false, __relay_internal__pv__newprofileprovider: true });
 });
 
 test('comment pagination forwards the focal ID and opaque cursor to TweetDetail', async t => {
@@ -324,18 +397,22 @@ test('x-web can read the first detail without a Webpack registry or previous det
   await b.send({ type: 'READ_THREAD', tweetId: '100', cursor: 'opaque-next' });
   const request = b.requests.at(-1);
   assert.equal(request.url.origin, 'https://api.x.com');
-  assert.equal(request.url.pathname, '/graphql/L4cB5UHNoH3-RjFtwlfluw/TweetDetail');
+  assert.equal(request.url.pathname, '/graphql/ccXHOs6Sbscm0-nSUvrFFg/TweetDetail');
   const variables = JSON.parse(request.url.searchParams.get('variables'));
   assert.equal(variables.focalTweetId, '100');
   assert.equal(variables.cursor, 'opaque-next');
   assert.equal(variables.withFocalTweet, true);
+  assert.equal(variables.__relay_internal__pv__replydownvoteenabledrelayprovider, false);
+  assert.equal(variables.__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider, false);
+  assert.equal(variables.__relay_internal__pv__timelineuserbioautotranslationrelayprovider, false);
+  assert.equal(Object.hasOwn(variables, '__relay_internal__pv__sportspostcontextenabledrelayprovider'), false);
   assert.equal(request.url.searchParams.has('features'), false);
 });
 
 test('observed x-web detail IDs, endpoint and provider switches override the compatibility defaults', async t => {
   const b = bridge(); t.after(() => b.w.close());
   const observed = new URL('https://api.x.com/graphql/fresh-native-id/TweetDetail');
-  observed.searchParams.set('variables', JSON.stringify({ focalTweetId: '200', cursor: 'old-cursor',
+  observed.searchParams.set('variables', JSON.stringify({ focalTweetId: '200', cursor: 'old-cursor', withFocalTweet: false,
     __relay_internal__pv__postctafetchenabledrelayprovider: true,
     __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: false }));
   await b.w.fetch(observed.toString());
@@ -346,6 +423,8 @@ test('observed x-web detail IDs, endpoint and provider switches override the com
   const variables = JSON.parse(request.url.searchParams.get('variables'));
   assert.equal(variables.focalTweetId, '100');
   assert.equal(variables.cursor, null);
+  assert.equal(variables.withFocalTweet, true);
+  assert.equal(Object.hasOwn(variables, '__relay_internal__pv__timelineuserbioautotranslationrelayprovider'), false);
   assert.equal(variables.__relay_internal__pv__postctafetchenabledrelayprovider, true);
   assert.equal(variables.__relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider, false);
   observed.pathname = '/graphql/newer-native-id/TweetDetail';

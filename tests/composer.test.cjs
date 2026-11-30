@@ -281,7 +281,7 @@ test('native reply transfer targets the new dialog editor and never overwrites t
   assert.equal(timelineEditor.textContent, 'Existing timeline draft');
 });
 
-function nativePage() {
+function nativePage(createReply = null) {
   let p;
   const open = new WeakSet();
   const actions = [];
@@ -297,6 +297,7 @@ function nativePage() {
     return host;
   };
   p = createPage({ request: m => {
+    if (m.type === 'CREATE_REPLY' && createReply) return createReply(m);
     if (m.type !== 'OPEN_NATIVE_REPLY') return thread(m.tweetId);
     mount(); p.w.history.pushState({}, '', '/compose/post');
     p.w.dispatchEvent(new p.w.PopStateEvent('popstate'));
@@ -308,6 +309,23 @@ function nativePage() {
   p.w.document.execCommand = (_, __, text) => { p.w.document.activeElement.textContent = text; return true; };
   p.w.open = () => assert.fail('Native reply must not open another window');
   return { ...p, open, actions, mount, get host() { return host; }, get shell() { return shell; } };
+}
+
+for (const [reason, error] of [['a 422', 'HTTP 422: - https://api.x.com/graphql/current/CreateTweet'],
+  ['an unrecognized reply contract', 'X_REPLY_CONTRACT_UNAVAILABLE']]) {
+  test(`${reason} opens the official composer with the same reply target and keeps the draft for manual sending`, async t => {
+    const p = nativePage(() => { throw new Error(error); });
+    t.after(() => p.w.close());
+    await tick(); p.clickPost(0); await tick();
+    p.query('[data-id="101"] .sidepeek-act-reply').click();
+    const quick = input(p, 'Keep my reply');
+    p.query('.sidepeek-footer-submit-btn').click(); await tick(50);
+    assert.deepEqual(p.calls.filter(m => m.type === 'CREATE_REPLY').map(m => m.tweetId), ['101']);
+    assert.deepEqual(p.calls.filter(m => m.type === 'OPEN_NATIVE_REPLY').map(m => m.tweetId), ['101']);
+    assert.equal(p.host.querySelector('[contenteditable]').textContent, 'Keep my reply');
+    assert.equal(quick.value, 'Keep my reply');
+    assert.deepEqual(p.actions, []);
+  });
 }
 
 test('advanced tools and disclosure open native overlays above the drawer without replacing or restyling the quick composer', async t => {

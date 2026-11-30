@@ -39,27 +39,32 @@
     __relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider: false,
     __relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider: false,
     __relay_internal__pv__liveeventpostcontextenabledrelayprovider: false,
-    __relay_internal__pv__sportspostcontextenabledrelayprovider: false
+    __relay_internal__pv__replydownvoteenabledrelayprovider: false,
+    __relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider: false
   };
-  // Read-only compatibility for x-web's Relay client (observed 2026-11-08).
-  // Native observations always take precedence. The Vite client has no
-  // Webpack registry to discover an unvisited TweetDetail operation from.
+  // Fallback for a fresh x-web tab, before it has opened a native detail.
   const X_WEB_TWEET_DETAIL = {
-    queryId: "L4cB5UHNoH3-RjFtwlfluw",
+    queryId: "ccXHOs6Sbscm0-nSUvrFFg",
     operationName: "TweetDetail",
     modern: true,
     variables: {
       cursor: null, rankingMode: null, referrer: null, withFocalTweet: true,
-      ...X_WEB_POST_PROVIDED_VARIABLES
+      ...X_WEB_POST_PROVIDED_VARIABLES,
+      __relay_internal__pv__timelineuserbioautotranslationrelayprovider: false
     }
   };
-  // Persisted-operation data from X's current Relay artifacts. These are
-  // parameters, never downloaded executable code; native observations win.
+  // Fallback operation IDs and variables from X's 2026-11-30 Relay artifacts.
   const X_WEB_OPERATIONS = {
     TweetDetail: X_WEB_TWEET_DETAIL,
-    UserByScreenName: { queryId: '8UhuvB9RJovmX8e5Qu2tNg', operationName: 'UserByScreenName' },
-    CreateTweet: { queryId: 'JUPTZ5nUJjopwMyPw0DYiQ', operationName: 'CreateTweet' },
-    CreateNoteTweet: { queryId: '8TlLvl0sHLceb7rlGZZ6bg', operationName: 'createTweetNoteTweetMutation' },
+    UserByScreenName: {
+      queryId: 'Vs4wvILQLHuuofaxvQV6cA', operationName: 'UserByScreenName',
+      variables: {
+        __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true,
+        __relay_internal__pv__xclientsfeaturesappviewercansendmoneyrelayprovider: false
+      }
+    },
+    CreateTweet: { queryId: 'zwIl3gzlDzG3cQHr9V4fZg', operationName: 'CreateTweet' },
+    CreateNoteTweet: { queryId: 'Bon3Eb993oBh37byIClZbw', operationName: 'createTweetNoteTweetMutation' },
     FavoriteTweet: { queryId: 'gWHQmsY1Atd_XuOoMR2v5A', operationName: 'FavoriteTweet' },
     UnfavoriteTweet: { queryId: 'jd_5MSDRzKH4MJ3c4BmrqQ', operationName: 'likeButtonControlUnfavoriteMutation' },
     CreateBookmark: { queryId: '9559L3Eb62SZndMSVHIeNw', operationName: 'BookmarkAdd' },
@@ -419,6 +424,16 @@
     return headers;
   }
 
+  function observedGraphqlVariables(template) {
+    if (!template) return {};
+    try {
+      const query = new URL(template.url, location.origin).searchParams.get("variables");
+      const variables = query ? JSON.parse(query) : JSON.parse(template.body || "{}").variables;
+      if (variables && typeof variables === "object" && !Array.isArray(variables)) return variables;
+    } catch { /* A missing or unreadable template cannot establish new variables. */ }
+    return {};
+  }
+
   async function graphql(operationName, variables, method = "POST", signal) {
     const operation = findOperation(operationName);
     if (!operation) throw new Error(`当前页面尚未加载 ${operationName} 操作，请刷新页面后重试`);
@@ -428,14 +443,26 @@
     const modern = operation.modern || (templateUrl?.hostname === "api.x.com" && templateUrl.pathname.startsWith('/graphql/'));
     const path = `${modern ? '/graphql' : '/i/api/graphql'}/${operation.queryId}/${transportName}`;
     const endpoint = new URL(path, modern ? 'https://api.x.com' : location.origin);
-    if (modern && operationName === "TweetDetail") {
-      let observed = {};
-      try { observed = JSON.parse(templateUrl?.searchParams.get('variables') || template?.body || '{}');
-        if (observed.variables) observed = observed.variables;
-      } catch {}
-      variables = { ...X_WEB_TWEET_DETAIL.variables, ...observed, focalTweetId: variables.focalTweetId, cursor: variables.cursor || null };
+    if (modern && method === 'GET') {
+      const fallback = X_WEB_OPERATIONS[operationName];
+      const defaults = operation.queryId === fallback?.queryId ? fallback.variables : {};
+      const observed = observedGraphqlVariables(template);
+      if (operationName === 'TweetDetail') {
+        variables = { ...defaults, ...observed, focalTweetId: variables.focalTweetId,
+          cursor: variables.cursor ?? null, withFocalTweet: true };
+      } else if (operationName === 'UserByScreenName') {
+        variables = { ...defaults, ...observed, screenName: variables.screenName ?? variables.screen_name, withIdentity: false };
+      }
     }
     if (modern && method === 'POST') {
+      if (operationName === 'CreateTweet' || operationName === 'CreateNoteTweet') {
+        const observed = Object.entries(observedGraphqlVariables(template)).filter(([name, value]) =>
+          name.startsWith('__relay_internal__pv__') && typeof value === 'boolean');
+        const sameContract = operation.queryId === X_WEB_OPERATIONS[operationName].queryId;
+        if (!sameContract && !observed.length) throw new Error('X_REPLY_CONTRACT_UNAVAILABLE');
+        // Only reuse provider flags. The reply text, recipient and media come from this draft.
+        variables = { ...variables, ...(sameContract ? X_WEB_POST_PROVIDED_VARIABLES : {}), ...Object.fromEntries(observed) };
+      }
       const json = await executeXWebMutation(operation, variables);
       if (json?.errors?.length || !json?.data) throw new Error(json?.errors?.[0]?.message || 'X 未返回操作确认，请在 X 核对状态');
       return json;
@@ -519,6 +546,7 @@
     const url = new URL(template.url, location.origin);
     const variables = JSON.parse(url.searchParams.get("variables") || "{}");
     variables.focalTweetId = tweetId;
+    if (url.hostname === 'api.x.com' && url.pathname.startsWith('/graphql/')) variables.withFocalTweet = true;
     if (cursor) variables.cursor = cursor;
     else delete variables.cursor;
     url.searchParams.set("variables", JSON.stringify(variables));
@@ -530,7 +558,7 @@
       cache: "no-store"
     });
     const json = await response.json().catch(() => null);
-    if (!response.ok || (!json?.data && json?.errors?.length)) throw new Error(json?.errors?.[0]?.message || `X 请求失败（${response.status}）`);
+    if (!response.ok || !json?.data) throw new Error(json?.errors?.[0]?.message || `X 请求失败（${response.status}）`);
     return json;
   }
 
@@ -660,10 +688,6 @@
     const media = { media_entities: mediaEntities, possibly_sensitive: false };
 
     if (isXWebClient()) {
-      // The reply artifacts now require this provider in addition to the shared post providers.
-      Object.assign(variables, X_WEB_POST_PROVIDED_VARIABLES, {
-        __relay_internal__pv__replydownvoteenabledrelayprovider: false
-      });
       if (mediaEntities.length) variables.media = media;
     } else {
       Object.assign(variables, { dark_request: false, media, semantic_annotation_ids: [], disallowed_reply_options: null });
@@ -690,8 +714,7 @@
   async function fetchUserProfile(screenName) {
     const handle = String(screenName || "").trim();
     if (!handle) throw new Error("用户名不能为空");
-    const variables = isXWebClient() ? { screenName: handle, withIdentity: false,
-      __relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider: true }
+    const variables = isXWebClient() ? { screenName: handle, withIdentity: false }
       : { screen_name: handle, withSafetyModeUserFields: true };
     const res = await graphql("UserByScreenName", variables, "GET");
     const userResult = res?.data?.user_result_by_screen_name?.result || res?.data?.user?.result;
@@ -767,11 +790,26 @@
         method: "POST", headers, credentials: "include", signal: controller.signal,
         body: JSON.stringify({ ...body, content_type: "POST", id: String(tweetId), dst_lang: destLang })
       });
-      const json = await response.json().catch(() => null);
       if (!response.ok) throw new Error(`X_TRANSLATION_HTTP_${response.status}`);
-      const translation = json?.result?.text;
-      if (typeof translation !== "string" || !translation.trim()) throw new Error("X_TRANSLATION_EMPTY");
-      return { translation, sourceLanguage: json.result.src_lang || "", provider: "X / Grok" };
+      const raw = await response.text();
+      let frames;
+      try { frames = [JSON.parse(raw)]; }
+      catch {
+        // The native client sends one JSON object per line for streamed text.
+        try { frames = raw.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line)); }
+        catch { throw new Error("X_TRANSLATION_INVALID_RESPONSE"); }
+      }
+      let translation = "";
+      let sourceLanguage = "";
+      for (const frame of frames) {
+        if (frame?.error) throw new Error("X_TRANSLATION_SERVER_ERROR");
+        const result = frame?.result;
+        if (!result || (result.content_type && result.content_type !== "POST")) continue;
+        if (typeof result.text === "string") translation += result.text;
+        if (typeof result.src_lang === "string" && result.src_lang) sourceLanguage = result.src_lang;
+      }
+      if (!translation.trim()) throw new Error("X_TRANSLATION_EMPTY");
+      return { translation, sourceLanguage, provider: "X / Grok" };
     } catch (error) {
       if (error.name === "AbortError") throw new Error("X_TRANSLATION_TIMEOUT");
       throw error;

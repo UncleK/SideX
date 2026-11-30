@@ -74,3 +74,26 @@ Native More was checked on the loaded page: correct `@TrainCodeMan` target, opaq
 The next pass matched all four live page scripts to 1.1.37 and directly verified opaque profile paint, focal markers, home clicks, menus, stable photo docking after zero native post nodes remained, and photo collapse/restore, with no temporary style/DOM correction. UI sends were intercepted before transmission: HTTP failure preserved draft/recipient; synthetic success cleared the submitted draft and reset to the main post. These client checks do not establish real publication or upload success.
 
 This pass also found emoji category labels exposing nested dictionary keys. `t()` looked up only flat keys while categories were nested. 1.1.38 resolves nested keys; new Chinese/English UI tests fail on 1.1.37. The detailed [QA matrix](QA_20261108.md) distinguishes installed checks, simulations and untested services.
+
+## Request audit — 2026-11-30
+
+Checked the X build observed in Chrome (`entry-client-Msdea5K4.js`) and its linked detail-route assets against the November 8 snapshot and the unpacked SideX 1.1.41 test ZIP. No X account actions were sent in this audit.
+
+| Path | Finding |
+| --- | --- |
+| Quick and long replies | `nHBqzO4Q.js` defines new IDs for both reply mutations and uses the renamed sports context provider. The 1.1.41 test ZIP includes these changes. |
+| Comment list and pagination | `CEy4PKoh.js` defines `TweetDetail` as `ccXHOs6Sbscm0-nSUvrFFg` with the renamed sports context provider plus reply downvote and bio translation providers. The 1.1.41 ZIP still uses `L4cB5UHNoH3-RjFtwlfluw` when no native request has been seen. A local contract probe rejected that request and accepted a paginated retry after a simulated current native detail request was observed. |
+| Profile fallback | `DEZJPqlJ.js` defines `UserByScreenName` as `Vs4wvILQLHuuofaxvQV6cA` with a new viewer capability provider. The 1.1.41 ZIP still defaults to `8UhuvB9RJovmX8e5Qu2tNg`. A local probe confirmed that observing the new ID changes the URL but leaves the new field missing. The SideX fallback runs only if the native profile card does not open. |
+| Native menu target hydration | `DL4Ailix.js` defines a new `TweetResultByRestId` ID. SideX reuses the loaded native descriptor for this path. Browser verification from a fresh timeline is pending. |
+| Like, bookmark, repost | `BCjktlm3.js` has matching IDs and `tweetId` variables for both directions of all three actions. Account actions were not tested. |
+| Image upload and X translation | The native image branch still selects `upload.json`. `upload2.json` is conditional for long video and existed in the earlier snapshot. The `/2/grok/translation.json` path and line-by-line parsing also existed in both snapshots. SideX expects one JSON response, so multiline translation responses remain a compatibility gap to test. |
+
+Before release, verify initial comment loading from a freshly opened timeline, cursor pagination, the profile fallback and an actual quick reply. Contract tests should include current operation IDs and variable names together. A test that first supplies a captured `TweetDetail` template can pass even while the fallback used before that observation is stale.
+
+### SideX 1.1.42 test package
+
+The cold-start detail and profile fallbacks now use the current IDs and provider flags. Observed read variables stay with their operation ID, and SideX sets the requested target and cursor. When the native client uses a different reply ID, the bridge only reuses its observed provider flags. It takes the text, target and attachments from the active draft. If the flags are unavailable, the draft goes to the official reply dialog for manual sending.
+
+X translation accepts a single JSON result and newline-delimited response chunks, joins post text in order, and surfaces a failed stream without showing partial text as a completed translation.
+
+The 1.1.41 ZIP failed all seven targeted checks when retested with the current assertions. The unpacked 1.1.42 ZIP passed all 286 automated tests. See the [December 1 Chrome acceptance](QA_20261108.md#1142-chrome-实装验收2026-12-01) for the verified live paths.

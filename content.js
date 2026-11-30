@@ -2943,7 +2943,15 @@
         }
         showToast(t("replySent"));
       } catch (err) {
-        showToast(err.message || t("replyFailed"));
+        const incompatibleContract = err.message === "X_REPLY_CONTRACT_UNAVAILABLE";
+        const message = incompatibleContract ? t("replyFailed") : (err.message || t("replyFailed"));
+        const files = ownerDraft.media.map(item => item.file);
+        if ((incompatibleContract || /^HTTP 422\b/i.test(message)) && active && draft === ownerDraft && state.open &&
+            state.threadGeneration === generation && files.every(Boolean)) {
+          await openNativeReplyDialog(targetId, ownerDraft.text, files);
+        } else {
+          showToast(message);
+        }
       } finally {
         ownerDraft.sending = false;
         if (active) updateComposerState();
