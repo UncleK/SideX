@@ -47,9 +47,9 @@
       <div class="sidex-action-row">
         <div class="sidex-action-label" id="txt-subreply-limit-label">默认展开回复数</div>
         <div class="sidex-pill-group" id="sidex-limit-group" role="group" aria-labelledby="txt-subreply-limit-label" aria-describedby="txt-subreply-limit-hint">
-          <button type="button" class="sidex-pill-btn active" data-limit="1">1</button>
+          <button type="button" class="sidex-pill-btn" data-limit="1">1</button>
           <button type="button" class="sidex-pill-btn" data-limit="2">2</button>
-          <button type="button" class="sidex-pill-btn" data-limit="3">3</button>
+          <button type="button" class="sidex-pill-btn active" data-limit="3">3</button>
           <button type="button" class="sidex-pill-btn" data-limit="5">5</button>
         </div>
       </div>
@@ -106,9 +106,8 @@
       <div class="sidex-action-row">
         <label class="sidex-action-label" id="txt-translation-label" for="sidex-translation-provider">翻译方式</label>
         <select id="sidex-translation-provider" class="sidex-select">
+          <option value="google" selected>Google</option>
           <option value="x">X 官方</option>
-          <option value="google">Google</option>
-          <option value="external">已有翻译插件</option>
         </select>
       </div>
       <p class="sidex-setting-hint" id="txt-translation-hint"></p>

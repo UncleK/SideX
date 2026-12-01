@@ -44,6 +44,8 @@
 
   const Core = globalThis.SidePeekCore;
   const ROOT_ID = "sidepeek-drawer-root";
+  const DEFAULT_SUB_REPLY_LIMIT = 3;
+  const DEFAULT_TRANSLATION_PROVIDER = "google";
   const NATIVE_POST_SELECTOR = 'article[data-testid="tweet"], main article:not(article article)';
   const NATIVE_POST_ROW_SELECTOR = '[data-navigation-stop][data-href]';
   const CONTENT_SOURCE = "sidepeek-content";
@@ -134,11 +136,11 @@
     loading: false,
     error: "",
     isResizing: false,
-    subReplyLimit: 1,
+    subReplyLimit: DEFAULT_SUB_REPLY_LIMIT,
     replyMode: "drawer",
     photoMode: "sidex",
     nativeReplyTransfer: null,
-    translationProvider: "x",
+    translationProvider: DEFAULT_TRANSLATION_PROVIDER,
     threadGeneration: 0
   };
 
@@ -248,17 +250,17 @@
   let autoPinDefault = false;
   let settingsLoaded = !storage;
   if (storage) {
-    storage.get({ sidex_enabled: true, sidex_auto_load_replies: true, sidex_auto_expand_reply_text: true, sidex_lang: null, sidex_sub_reply_limit: 1, sidex_reply_mode: "drawer", sidex_photo_mode: "sidex", sidex_translation_provider: "x", sidex_auto_pin: false }, (res) => {
+    storage.get({ sidex_enabled: true, sidex_auto_load_replies: true, sidex_auto_expand_reply_text: true, sidex_lang: null, sidex_sub_reply_limit: DEFAULT_SUB_REPLY_LIMIT, sidex_reply_mode: "drawer", sidex_photo_mode: "sidex", sidex_translation_provider: DEFAULT_TRANSLATION_PROVIDER, sidex_auto_pin: false }, (res) => {
       settingsLoaded = true;
       isSideXEnabled = res.sidex_enabled !== false;
       state.autoLoadReplies = res.sidex_auto_load_replies !== false;
       state.autoExpandReplyText = res.sidex_auto_expand_reply_text !== false;
       autoPinDefault = res.sidex_auto_pin === true;
-      state.translationProvider = ["x", "google", "external"].includes(res.sidex_translation_provider) ? res.sidex_translation_provider : "x";
+      state.translationProvider = res.sidex_translation_provider === "x" ? "x" : DEFAULT_TRANSLATION_PROVIDER;
       state.photoMode = res.sidex_photo_mode === "native" ? "native" : "sidex";
       if (res.sidex_lang) overrideLocale = res.sidex_lang;
       if (res.sidex_sub_reply_limit !== undefined) {
-        state.subReplyLimit = Math.max(1, Number(res.sidex_sub_reply_limit) || 1);
+        state.subReplyLimit = Math.max(1, Number(res.sidex_sub_reply_limit) || DEFAULT_SUB_REPLY_LIMIT);
       }
       if (res.sidex_reply_mode !== undefined) {
         state.replyMode = res.sidex_reply_mode === "native" ? "native" : "drawer";
@@ -309,7 +311,7 @@
         if (state.open) renderDrawer();
       }
       if (changes.sidex_translation_provider !== undefined) {
-        state.translationProvider = ["x", "google", "external"].includes(changes.sidex_translation_provider.newValue) ? changes.sidex_translation_provider.newValue : "x";
+        state.translationProvider = changes.sidex_translation_provider.newValue === "x" ? "x" : DEFAULT_TRANSLATION_PROVIDER;
         if (state.open) renderDrawer();
       }
       if (changes.sidex_reply_mode !== undefined) {
@@ -317,7 +319,7 @@
         if (state.open) renderDrawer(true);
       }
       if (changes.sidex_sub_reply_limit !== undefined) {
-        const limit = Math.max(1, Number(changes.sidex_sub_reply_limit.newValue) || 1);
+        const limit = Math.max(1, Number(changes.sidex_sub_reply_limit.newValue) || DEFAULT_SUB_REPLY_LIMIT);
         if (limit !== state.subReplyLimit) {
           state.expandedThreadIds.clear();
           state.previewMoreThreadIds.clear();
@@ -1502,7 +1504,7 @@
       }
 
       const authorChain = authorThreadIds();
-      const INLINE_LIMIT = state.subReplyLimit || 1; // 默认展示 1 条二级回复，可在插件设置中自定义
+      const INLINE_LIMIT = state.subReplyLimit;
 
       for (const rootReply of roots) {
         appendSectionLabel(body, rootReply);
@@ -1782,7 +1784,6 @@
   }
 
   function shouldShowTranslate(model) {
-    if (state.translationProvider === "external") return false;
     if (!model || !model.text) return false;
     const clean = model.text.trim();
     if (!clean) return false;

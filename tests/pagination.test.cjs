@@ -19,8 +19,8 @@ function page({ replies = [tweet('101', '100')], cursor, gate, label, end, focal
     ...(end ? [{ type: 'TimelineTerminateTimeline', direction: end }] : [])
   ] } } };
 }
-async function open(t, request, setupWindow) {
-  const p = createPage({ request, setupWindow }); t.after(() => p.w.close());
+async function open(t, request, setupWindow, settings) {
+  const p = createPage({ request, setupWindow, settings }); t.after(() => p.w.close());
   await tick(); p.clickPost(0); await tick(); return p;
 }
 function observers() {
@@ -60,7 +60,7 @@ test('inline completion stays hidden while the outer list has more pages, and br
   const parent = tweet('101', '100'); parent.legacy.reply_count = 2;
   const p = await open(t, m => m.tweetId === '100' ? page({ replies: [parent], cursor: 'outer-next' })
     : page({ focal: false, replies: [parent, ...['102','103','104','105'].map(id => tweet(id, '101'))],
-      ...(m.cursor ? { end: 'Bottom' } : { cursor: 'branch-next' }) }));
+      ...(m.cursor ? { end: 'Bottom' } : { cursor: 'branch-next' }) }), undefined, { sidex_sub_reply_limit: 1 });
   p.query('.sidepeek-fetch-replies-btn').click(); await tick();
   assert.ok(p.query('.sidepeek-thread-group .sidepeek-load-more-btn'));
   p.query('.sidepeek-thread-group .sidepeek-load-more-btn').click(); await tick();
@@ -74,7 +74,7 @@ test('a clicked subthread loads one page and collapsing it never starts another 
   const p = await open(t, m => m.tweetId === '101'
     ? page({ focal: false, replies: [tweet('101', '100'), ...['102','103','104','105'].map(id => tweet(id, '101'))], cursor: 'branch-next' })
     : m.cursor ? page({ replies: [tweet('120', '100')], end: 'Bottom' })
-      : page({ replies: [tweet('101', '100'), tweet('110', '100')], cursor: 'outer-next' }), io.setup);
+      : page({ replies: [tweet('101', '100'), tweet('110', '100')], cursor: 'outer-next' }), io.setup, { sidex_sub_reply_limit: 1 });
   p.query('.sidepeek-fetch-replies-btn').click(); await tick();
   assert.equal(p.calls.length, 2);
   assert.equal(p.calls.at(-1).tweetId, '101');

@@ -34,7 +34,7 @@ test('the focal author continuation is visible beyond the preview limit without 
 
 test('non-author continuations and owner replies to other users remain preview-limited', async t => {
   const posts = [post('100', '', 'owner'), ...chain(4, 'other'), post('120', '104', 'owner', 'Owner answers somebody else', 1), post('121', '120', 'owner')];
-  const p = await open(t, posts);
+  const p = await open(t, posts, { sidex_sub_reply_limit: 1 });
   assert.ok(p.query('[data-id="102"]'));
   assert.equal(p.query('[data-id="103"]'), null);
   assert.equal(p.query('[data-id="120"]'), null);
@@ -49,8 +49,8 @@ test('non-author continuations and owner replies to other users remain preview-l
 });
 
 test('popup preview changes apply to manually expanded branches and preserve drafts without requests', async t => {
-  const p = await open(t, [post('100'), ...chain(6, 'guest')]);
-  const prefs = {};
+  const prefs = { sidex_sub_reply_limit: 1 };
+  const p = await open(t, [post('100'), ...chain(6, 'guest')], prefs);
   const popup = new JSDOM(source('popup.html'), { runScripts: 'outside-only' });
   t.after(() => popup.window.close());
   popup.window.chrome = { storage: { sync: {
@@ -83,7 +83,7 @@ test('popup preview changes apply to manually expanded branches and preserve dra
 });
 
 test('mixed branches count only actually hidden loaded replies and keep author continuations visible', async t => {
-  const p = await open(t, [post('100', '', 'owner'), ...chain(7), post('120', '101', 'guest', 'Branch A'), post('121', '120', 'guest', 'Branch B'), post('122', '121', 'owner', 'Owner answer')]);
+  const p = await open(t, [post('100', '', 'owner'), ...chain(7), post('120', '101', 'guest', 'Branch A'), post('121', '120', 'guest', 'Branch B'), post('122', '121', 'owner', 'Owner answer')], { sidex_sub_reply_limit: 1 });
   assert.ok(p.query('[data-id="107"]'));
   assert.ok(p.query('[data-id="120"]'));
   assert.equal(p.query('[data-id="121"]'), null);

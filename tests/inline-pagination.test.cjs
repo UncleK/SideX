@@ -414,7 +414,7 @@ test('a first preview click fills its larger budget with at most one inline page
   const io = observers();
   const posts = [tweet('101', '100'), tweet('102', '101'), tweet('103', '102')];
   for (const post of posts) post.core.user_results.result.rest_id = 'other-author';
-  const p = await open(t, () => detail([moduleEntry('101', posts, 'a')]), {}, io.setup);
+  const p = await open(t, () => detail([moduleEntry('101', posts, 'a')]), { sidex_sub_reply_limit: 1 }, io.setup);
   assert.equal(p.query('.sidepeek-inline-load-more-btn'), null);
   io.fire(); await tick(); assert.equal(p.calls.length, 1);
   p.query('.sidepeek-thread-group .sidepeek-expand-btn').click(); await tick();

@@ -17,7 +17,7 @@ test('current and legacy profile shapes preserve zero and unknown values', () =>
 });
 
 test('translation, expanded text and extension-inserted DOM survive reply expansion; switching posts resets scroll', async t => {
-  const p = createPage({ settings: { sidex_auto_expand_reply_text: false }, request: m => m.type === 'TRANSLATE_TWEET' ? { translation: '完整译文', provider: 'X / Grok', sourceLanguage: 'en' } : thread(m.tweetId) });
+  const p = createPage({ settings: { sidex_auto_expand_reply_text: false, sidex_sub_reply_limit: 1, sidex_translation_provider: 'x' }, request: m => m.type === 'TRANSLATE_TWEET' ? { translation: '完整译文', provider: 'X / Grok', sourceLanguage: 'en' } : thread(m.tweetId) });
   t.after(() => p.w.close());
   await tick(); p.clickPost(0); await tick();
   const item = p.query('.sidepeek-comment-item');
@@ -231,17 +231,24 @@ test('hover response arriving after dismissal cannot reopen the card', async t =
   assert.equal(p.query('#sidepeek-user-hovercard').style.display, 'none');
 });
 
-test('translation settings preserve accurate provider and support external translators', async t => {
-  const p = createPage(); t.after(() => p.w.close());
-  p.w.chrome.runtime.sendMessage = (m, callback) => callback({ ok: true, payload: { translation: 'Google 译文', provider: 'Google', sourceLanguage: 'en' } });
-  await tick(); p.clickPost(0); await tick();
-  p.change({ sidex_translation_provider: { newValue: 'google' } });
-  p.query('.sidepeek-translate-btn').click(); await tick();
-  assert.match(p.query('.sidepeek-translation-header').textContent, /Google/);
-  p.change({ sidex_translation_provider: { newValue: 'external' } });
-  assert.equal(p.query('.sidepeek-translate-btn'), null);
-  assert.ok(p.query('.sidepeek-text').textContent.length > 0);
-});
+for (const settings of [{}, { sidex_translation_provider: 'external' }]) {
+  test(`Google translation is available with ${settings.sidex_translation_provider || 'fresh'} settings`, async t => {
+    const p = createPage({ settings }); t.after(() => p.w.close());
+    const messages = [];
+    p.w.chrome.runtime.sendMessage = (message, callback) => {
+      messages.push(message);
+      callback({ ok: true, payload: { translation: 'Google 译文', provider: 'Google', sourceLanguage: 'en' } });
+    };
+    await tick(); p.clickPost(0); await tick();
+    assert.equal(messages.length, 0, 'opening replies does not send text to Google');
+    p.query('.sidepeek-translate-btn').click(); await tick();
+    assert.deepEqual(messages.map(({ type, text, destLang }) => [type, text, destLang]), [
+      ['TRANSLATE_TEXT', 'This is a long reply. '.repeat(25).trim(), 'zh']
+    ]);
+    assert.match(p.query('.sidepeek-translation-header').textContent, /Google/);
+    assert.equal(p.query('.sidepeek-translation-text').textContent, 'Google 译文');
+  });
+}
 
 test('native buttons and menus are reused, and native rollback updates the sidebar', async t => {
   const p = createPage(); t.after(() => p.w.close());

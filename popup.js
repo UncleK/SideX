@@ -22,8 +22,8 @@
   const versionBadge = document.getElementById("sidex-version-badge");
   const translationSelect = document.getElementById("sidex-translation-provider");
   const DEFAULT_SETTINGS = Object.freeze({ sidex_enabled: true, sidex_auto_load_replies: true,
-    sidex_auto_expand_reply_text: true, sidex_lang: null, sidex_sub_reply_limit: 1,
-    sidex_reply_mode: "drawer", sidex_photo_mode: "sidex", sidex_translation_provider: "x", sidex_auto_pin: false });
+    sidex_auto_expand_reply_text: true, sidex_lang: null, sidex_sub_reply_limit: 3,
+    sidex_reply_mode: "drawer", sidex_photo_mode: "sidex", sidex_translation_provider: "google", sidex_auto_pin: false });
 
   // Dynamically sync version from manifest
   try {
@@ -59,11 +59,9 @@
       replyModeHints: { drawer: "点击评论的回复图标，在侧栏底部快捷回复。", native: "点击评论的回复图标，直接打开当前页的 X 官方回复框。" },
       translationLabel: "翻译方式",
       translationNative: "X 官方",
-      translationExternal: "已有翻译插件",
       translationHints: {
         x: "使用 X 当前的官方翻译服务。",
-        google: "点击翻译时将正文发送给 Google；免费接口可能限流。",
-        external: "保留正文，隐藏 SideX 翻译按钮。请使用已有插件的划词或网页翻译。"
+        google: "点击翻译时将正文发送给 Google；免费接口可能限流。"
       },
       subReplyLimitLabel: "默认展开回复数",
       subReplyLimitHint: "每条评论下先显示 {limit} 条回复；首次再加载 {batch} 条，共 {total} 条；再次展开全部。作者连续自回复保持完整。",
@@ -98,11 +96,9 @@
       replyModeHints: { drawer: "Comment reply icons focus the quick composer in the sidebar.", native: "Comment reply icons open X's official reply dialog in this page." },
       translationLabel: "Translation",
       translationNative: "X official",
-      translationExternal: "Your extension",
       translationHints: {
         x: "Use X's current official translation service.",
-        google: "Send text to Google when you click Translate. The free endpoint may rate limit requests.",
-        external: "Keep post text and hide SideX translation buttons. Use your extension's selection or page translation."
+        google: "Send text to Google when you click Translate. The free endpoint may rate limit requests."
       },
       subReplyLimitLabel: "Sub-reply Preview",
       subReplyLimitHint: "Start with {limit} replies per comment. First click adds {batch}, up to {total} total; next click loads all. Author continuations stay visible.",
@@ -116,10 +112,10 @@
 
   let currentLang = "zh";
   let isEnabled = true;
-  let currentSubReplyLimit = 1;
+  let currentSubReplyLimit = DEFAULT_SETTINGS.sidex_sub_reply_limit;
   let currentReplyMode = "drawer";
   let currentPhotoMode = "sidex";
-  let translationProvider = "x";
+  let translationProvider = DEFAULT_SETTINGS.sidex_translation_provider;
 
   function saveSettings(values) {
     storage?.set(values);
@@ -172,7 +168,6 @@
     hintEsc.textContent = s.hintEsc;
     document.getElementById("txt-translation-label").textContent = s.translationLabel;
     translationSelect.querySelector('[value="x"]').textContent = s.translationNative;
-    translationSelect.querySelector('[value="external"]').textContent = s.translationExternal;
     translationSelect.value = translationProvider;
     document.getElementById("txt-translation-hint").textContent = s.translationHints[translationProvider];
 
@@ -235,11 +230,11 @@
     storage.get(DEFAULT_SETTINGS, (res) => {
       isEnabled = res.sidex_enabled !== false;
       currentLang = res.sidex_lang || getSystemLang();
-      currentSubReplyLimit = Number(res.sidex_sub_reply_limit) || 1;
+      currentSubReplyLimit = Number(res.sidex_sub_reply_limit) || DEFAULT_SETTINGS.sidex_sub_reply_limit;
       currentReplyMode = res.sidex_reply_mode === "native" ? "native" : "drawer";
       currentPhotoMode = res.sidex_photo_mode === "native" ? "native" : "sidex";
       autoPinInput.checked = res.sidex_auto_pin === true;
-      translationProvider = ["x", "google", "external"].includes(res.sidex_translation_provider) ? res.sidex_translation_provider : "x";
+      translationProvider = res.sidex_translation_provider === "x" ? "x" : DEFAULT_SETTINGS.sidex_translation_provider;
       toggleInput.checked = isEnabled;
       autoLoadInput.checked = res.sidex_auto_load_replies !== false;
       autoExpandInput.checked = res.sidex_auto_expand_reply_text !== false;

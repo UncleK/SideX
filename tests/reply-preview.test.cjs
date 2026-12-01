@@ -148,7 +148,7 @@ function previewObservers() {
 
 test('visible default 3 fills sparse pages, then appends 5 to show 8, without loading the offscreen sibling', async t => {
   const io = previewObservers();
-  const p = createPage({ settings: { sidex_sub_reply_limit: 3, sidex_auto_load_replies: false }, setupWindow: io.setup, request: m => {
+  const p = createPage({ settings: { sidex_auto_load_replies: false }, setupWindow: io.setup, request: m => {
     if (m.tweetId === '100') return page([post('100'), post('101', '100', 20), post('102', '101'), post('150', '100', 4)]);
     if (!m.cursor) return page([post('101', '100', 20), ...children(102, 3)], 'a');
     if (m.cursor === 'a') return page(children(105, 2), 'b');
@@ -159,7 +159,7 @@ test('visible default 3 fills sparse pages, then appends 5 to show 8, without lo
   t.after(() => p.w.close()); await tick(); p.clickPost(0); await tick();
   assert.equal(visible(p), 1, 'only one cached child arrived with the main list');
   io.fire(); await tick();
-  assert.equal(visible(p), 3, 'the selected default is filled on screen');
+  assert.equal(visible(p), 3, 'the default is filled without a saved limit');
   assert.equal(p.calls.length, 2);
   more(p).click(); await tick(); await tick();
   assert.equal(visible(p), 8, 'the first click appends five rather than raising the total to five');

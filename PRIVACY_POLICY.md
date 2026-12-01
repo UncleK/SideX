@@ -1,6 +1,6 @@
 # Privacy Policy for SideX
 
-**Last updated:** October 20, 2026
+**Last updated:** December 1, 2026
 
 Thank you for choosing **SideX** ("the Extension"). We respect your privacy and are committed to protecting it. This Privacy Policy explains our practices regarding user data and permissions.
 
@@ -9,7 +9,7 @@ Thank you for choosing **SideX** ("the Extension"). We respect your privacy and 
 ### 1. Browser Processing and Network Requests
 SideX is a completely client-side productivity extension:
 - **Data Used for Features:** SideX processes the X posts and profiles you open, relationship information shown in profile cards, and text/media you choose to submit as replies. It uses the current X session for authenticated requests. It does not build a browsing-history log, run analytics, or read your password.
-- **No SideX Servers:** SideX does not operate remote servers, analytics, or telemetry services. Requests go directly from the browser to X, media hosts, and, when selected, Google Translation. These services receive the network information required to serve a request.
+- **No SideX Servers:** SideX does not operate remote servers, analytics, or telemetry services. Requests go directly from the browser to X, media hosts, and Google when you request a Google translation. These services receive the network information required to serve a request.
 - **Text Drafts:** Unsent quick-reply text is kept separately per post and reply target in the current page's memory. It is not synced or saved to disk by SideX and is cleared when the page is refreshed or the tab is closed. Images and native tool selections are not saved as SideX drafts. Selected reply images are uploaded directly to X while editing.
 
 ---
@@ -38,10 +38,9 @@ SideX interacts with X directly within your active browser session:
 ### 4. Third-Party Services
 SideX does not contain any third-party advertising, trackers, analytics, or remote scripts.
 
-- **X official translation (default):** Uses X's translation service within your current session.
+- **X official translation (optional):** Uses X's translation service within your current session.
 - **Grok analysis (user initiated):** Clicking Grok opens X's native analysis flow with the selected post's link and identifier. X/Grok processes the analysis through the active X session under its own service terms and privacy policies. SideX does not send it through a SideX server.
-- **Google translation (optional):** When selected and you click Translate, the post text and target language are sent directly to `translate.googleapis.com`. Translation results are cached temporarily in memory. X authentication headers and cookies are not included.
-- **Existing translation extensions:** SideX leaves readable text in the page and hides its own translation controls. Other extensions operate under their own settings and privacy policies; SideX does not automatically invoke arbitrary extensions.
+- **Google translation (default):** When you click Translate with Google selected, the post text and target language are sent directly to `translate.googleapis.com`. Translation results are cached temporarily in memory. X authentication headers and cookies are not included.
 - **Media:** Displaying X images/videos and browsing the bundled GIF choices requests assets from their hosts, including X media hosts and GIPHY. Reply attachments selected by you are uploaded to X.
 
 ---

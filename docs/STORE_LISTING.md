@@ -1,6 +1,6 @@
 # Chrome Web Store Listing Description
 
-v1.1.42：中英文合并说明，英文在前、中文在后。将下方全文粘贴到现有商店项目的详细说明中；上传 ZIP 不会自动更新说明。
+v1.1.43：中英文合并说明，英文在前、中文在后。将下方全文粘贴到现有商店项目的详细说明中；上传 ZIP 不会自动更新说明。
 
 ```text
 SideX brings X (Twitter) comments beside your timeline. Click a post's text or blank area to read replies in the right-hand column without losing your place.
@@ -8,23 +8,22 @@ SideX brings X (Twitter) comments beside your timeline. Click a post's text or b
 FEATURES
 • Read in place: open and switch conversations without leaving the timeline.
 • Long text: expand posts using X's Show more control when available. Long replies are fully shown by default.
-• Reply previews: choose 1, 2, 3 or 5 replies per comment. The first Load more click adds your default plus 2—for example, 3 + 5 = 8. The next click loads the selected branch's remaining ordinary replies. Author continuations stay visible; folded replies require a separate reveal.
+• Reply previews: see 3 nested replies per comment by default, with 1, 2 and 5 also available. With the default setting, the first Load more click adds 5 replies where available. The next click loads the remaining ordinary replies in that branch. Author continuations stay visible. Folded replies can be opened separately.
 • Automatic loading: load more top-level comments as you scroll. Manual loading pauses this automation for the current conversation.
 • Replies and drafts: reply inline with images or use X's official dialog. Successful sends reset the recipient to the main post; failures keep your text and recipient. Separate drafts return with their post or reply target. Refreshing or closing the tab clears drafts; images are not retained.
 • Photos and quotes: choose SideX or Official comments beside photos, collapse the panel for a larger image, and expand quoted text in place.
 • X tools: open official quote, share and More menus, use Grok, and hover authors or @mentions to see native profile cards with their available X interactions.
-• Translation: show or hide translations with the icon after Like. Choose X official translation, Google, or use your existing translation extension.
+• Translation: click the icon after Like to show or hide a translation. Google is the default, with X official translation available in settings.
 • Appearance: follow X's theme, resize the sidebar, or pin it to keep it open. Auto-pin is off by default.
 
-WHAT'S NEW IN 1.1.42
-• Restores quick replies after changes to X's reply requests. If a quick reply is rejected with HTTP 422, SideX can bring your draft into X's official reply box for you to send.
-• Updates how SideX loads comments, more replies, and profile details when X's native profile card cannot open.
-• Shows the full translation when X sends it in multiple parts.
+WHAT'S NEW IN 1.1.43
+• Google is now the default translation provider. The translation menu offers Google and X official translation.
+• Nested reply previews now start at 3. Saved reply counts and X official translation preferences are preserved.
 
 Refresh X after updating SideX or changing settings. Send or copy unfinished drafts first. A previously saved preference to fold long replies is preserved.
 
 PRIVACY
-SideX runs in your browser without a SideX relay or analytics service. It uses your current X session; replies and attachments go directly to X. Text drafts stay temporarily in the page and are not synced. Grok uses X's native service. Google receives post text only when you select Google translation and click Translate; X authentication information is not sent to Google. Other translation extensions follow their own settings and privacy policies.
+SideX runs in your browser without a SideX relay or analytics service. It uses your current X session. Replies and attachments go directly to X. Text drafts stay temporarily in the page. Grok uses X's native service. When Google is the selected provider, clicking Translate sends the text and target language to Google. X authentication information stays with X.
 
 SHORTCUTS
 Esc: close the current overlay or unpinned sidebar.
@@ -41,23 +40,22 @@ SideX 把 X 的评论区放到右侧。点击帖子正文或空白处，即可�
 主要功能
 • 原位阅读：无需离开信息流，即可打开和切换评论区。
 • 长文阅读：自动展开帖子已有的“显示更多”，回复长正文默认完整显示。
-• 回复预览：每条评论默认展示 1、2、3 或 5 条回复。首次加载更多追加“默认数量 + 2”条，例如默认 3 条，再显示 5 条，共 8 条；再次点击加载本条分支剩余的普通回复。作者连续自回复保持展示，折叠回复需单独展开。
+• 回复预览：每条评论默认预览 3 条次级回复，也可选 1、2 或 5 条。使用默认设置时，首次点击“加载更多”最多追加 5 条，再次点击加载该分支剩余的普通回复。作者连续自回复保持展示，折叠回复可单独展开。
 • 自动加载：滚动时继续加载一级评论；手动加载后，本次会话暂停自动加载。
 • 回复与草稿：支持侧栏图文回复和 X 官方回复框。发送成功后默认回到回复主帖，失败保留文字与对象。按帖子、回复对象分别保留草稿，返回时恢复；刷新或关闭标签页后清空，不保留图片附件。
 • 图片与引用：图片旁可选 SideX 或官方评论区，收起面板查看大图；引用正文可原位展开。
 • 官方交互：在侧栏使用 X 的引用、分享、更多菜单和 Grok；悬停作者或 @用户，查看带有原生交互的用户资料卡。
-• 翻译：点击点赞后的翻译图标显示或隐藏译文，可选 X 官方、Google，或使用已有翻译插件。
+• 翻译：点击点赞后的翻译图标显示或隐藏译文。默认使用 Google，也可在设置中切换到 X 官方翻译。
 • 外观与固定：跟随 X 主题，支持调整宽度和固定侧栏；自动固定默认关闭。
 
-1.1.42 更新
-• 适配 X 回帖接口变化，恢复侧栏快捷回复。快捷回复遇到 HTTP 422 时，可将草稿带入 X 官方回复框，由你继续发送。
-• 更新评论首屏、后续回复以及原生资料卡无法打开时的备用查询。
-• 支持拼接 X 分段返回的译文，显示完整翻译。
+1.1.43 更新
+• 默认翻译方式改为 Google，翻译菜单提供 Google 和 X 官方翻译。
+• 次级回复默认预览 3 条。已保存的预览条数和 X 官方翻译设置会保留。
 
 更新扩展或修改设置后，请刷新 X；刷新前先发送或复制未完成的草稿。此前明确关闭长回复全文的设置会保留。
 
 隐私说明
-SideX 在浏览器内运行，没有 SideX 中转或统计服务。扩展复用当前 X 会话，回复和附件直接发送到 X；文字草稿仅在页面暂存，不参与同步。Grok 使用 X 原生服务。只有选择 Google 翻译并点击翻译时，正文才会发送给 Google，不发送 X 认证信息。其他翻译插件遵循各自的设置和隐私政策。
+SideX 在浏览器内运行，没有 SideX 中转或统计服务。扩展复用当前 X 会话，回复和附件直接发送到 X。文字草稿仅在页面暂存。Grok 使用 X 原生服务。使用 Google 时，点击翻译才会把正文和目标语言发送给 Google。X 认证信息仅用于 X。
 
 快捷键
 Esc：关闭当前浮层或未固定的侧栏。

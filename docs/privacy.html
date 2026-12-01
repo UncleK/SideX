@@ -76,7 +76,7 @@
 <body>
   <div class="container">
     <h1>Privacy Policy for SideX</h1>
-    <div class="date">Last updated: October 20, 2026</div>
+    <div class="date">Last updated: December 1, 2026</div>
 
     <p>Thank you for choosing <strong>SideX</strong> ("the Extension"). We respect your privacy and are committed to protecting it. This Privacy Policy explains our practices regarding user data and permissions.</p>
 
@@ -84,7 +84,7 @@
     <p>SideX is an entirely client-side productivity extension:</p>
     <ul>
       <li><strong>Data Used for Features:</strong> SideX processes X posts and profiles you open, relationship information in profile cards, and text/media you submit as replies. It uses your current X session for authenticated requests. It does not build a browsing-history log, run analytics, or read your password.</li>
-      <li><strong>No SideX Servers:</strong> SideX does not operate remote servers, analytics, or telemetry services. Requests go directly to X, media hosts, and, when selected, Google Translation. These services receive network information required to serve a request.</li>
+      <li><strong>No SideX Servers:</strong> SideX does not operate remote servers, analytics, or telemetry services. Requests go directly to X, media hosts, and Google when you request a Google translation. These services receive network information required to serve a request.</li>
       <li><strong>Text Drafts:</strong> Unsent reply text stays in the current page's memory, separately for each post and reply target. SideX does not sync it or save it to disk. Refreshing the page or closing the tab clears it. SideX drafts do not include images or native tool selections. Reply images you select are uploaded directly to X while editing.</li>
     </ul>
 
@@ -92,7 +92,7 @@
     <p>SideX requests only the minimum permissions necessary for its functionality:</p>
     <ul>
       <li><code>storage</code>: Saves UI and translation preferences using <code>chrome.storage.sync</code>, with local storage as a fallback. Your browser account may sync these preferences. Drawer width stays local; post text and translation results are not written to synced storage.</li>
-      <li><code>host_permissions</code>: Content scripts run on <code>x.com</code> and <code>twitter.com</code>. Upload hosts support reply attachments; <code>translate.googleapis.com</code> supports optional Google translation requests from the extension worker.</li>
+      <li><code>host_permissions</code>: Content scripts run on <code>x.com</code> and <code>twitter.com</code>. Upload hosts support reply attachments; <code>translate.googleapis.com</code> supports Google translation requests from the extension worker.</li>
     </ul>
 
     <h2>3. Account Security & Session</h2>
@@ -104,9 +104,8 @@
 
     <h2>4. Third-Party Services</h2>
     <p>SideX contains no third-party tracking scripts, ads, or analytics services.</p>
-    <p>X official translation is the default. If you select Google and click Translate, post text and the target language are sent directly to <code>translate.googleapis.com</code>, without X authentication headers or cookies. Results are cached temporarily in memory.</p>
+    <p>Google is the default translation provider. When you click Translate with Google selected, post text and the target language are sent directly to <code>translate.googleapis.com</code>, without X authentication headers or cookies. Results are cached temporarily in memory. You can also choose X's translation service, which uses your current X session.</p>
     <p>Clicking Grok opens X's native analysis flow with the selected post's link and identifier. X/Grok processes the analysis through the active X session under its own service terms and privacy policies. SideX does not send it through a SideX server.</p>
-    <p>The existing-extension option leaves readable text in the page and hides SideX translation buttons. Other translators follow their own settings and privacy policies; SideX does not automatically invoke arbitrary extensions.</p>
     <p>Displaying X media and bundled GIF choices requests assets from their hosts, including X media hosts and GIPHY. Reply attachments selected by you are uploaded to X.</p>
 
     <h2>5. Open Source & Transparency</h2>
