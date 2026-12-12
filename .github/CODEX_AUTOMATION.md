@@ -2,7 +2,7 @@
 
 Issue 的新建、重新打开、编辑，以及 PR 的新建、重新打开、提交更新和 ready-for-review 会触发 `.github/workflows/codex-forward.yml`。相关作者或维护者可通过 `/codex ` 评论继续任务；普通评论和处理结果不会循环触发。
 
-任务由本机 Codex App 固定会话 `GitHub 自动任务 · SideX` 处理，实际工作目录是 `E:\VP\SideX`，固定模型为 `gpt-6.1-sol`，推理强度为 `xhigh`。Setup 目录仅运行调度器、保存证据，业务源码与测试在 SideX 仓库中处理。每次结果评论包含对应会话和 Actions 链接。
+任务由本机 Codex App 固定会话 `GitHub 自动任务 · SideX` 处理，实际工作目录是 `E:\VP\SideX`，固定模型为 `gpt-6.2-sol`，推理强度为 `xhigh`。Setup 目录仅运行调度器、保存证据，业务源码与测试在 SideX 仓库中处理。每次结果评论包含对应会话和 Actions 链接。
 
 先排查、实现和验证，再由调度器在项目目录独立执行 `npm test`。涉及 X 交互时仍须完成与变更相称的真实浏览器验证。只有确有产品变更、必要验证和独立测试通过后，才进入发布阶段。
 
