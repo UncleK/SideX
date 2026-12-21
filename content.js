@@ -111,6 +111,7 @@
     focalTweetId: null,
     focalHighlightTarget: null,
     focalModel: null,
+    ancestors: [],
     replies: [],
     tree: null,
     expandedThreadIds: new Set(),
@@ -351,6 +352,7 @@
   const TRANSLATIONS = {
     zh: {
       threadBranch: "对话分支",
+      parentContext: "父帖上下文",
       backToAll: "返回全部评论",
       resetWidth: "恢复默认宽度",
       widthResetToast: "已恢复默认宽度",
@@ -509,6 +511,7 @@
     },
     en: {
       threadBranch: "Thread",
+      parentContext: "Parent context",
       backToAll: "Back to all replies",
       resetWidth: "Reset width",
       widthResetToast: "Default width restored",
@@ -1490,6 +1493,20 @@
       appendReplyPagination(body, drillDownParent.id);
     } else {
       // Root view: 默认就地展示或折叠展开二级回复
+      if (shouldRenderParentContext()) {
+        const context = document.createElement("section");
+        context.className = "sidepeek-parent-context";
+        const label = document.createElement("div");
+        label.className = "sidepeek-parent-context-label";
+        label.textContent = t("parentContext");
+        context.appendChild(label);
+        for (const ancestor of state.ancestors) {
+          const node = renderCommentNode(ancestor, false);
+          node.classList.add("sidepeek-parent-comment");
+          context.appendChild(node);
+        }
+        body.appendChild(context);
+      }
       if (dockedPhotoPanel && state.focalModel) {
         const focalNode = renderCommentNode(state.focalModel, false);
         focalNode.classList.add("sidepeek-photo-focal");
@@ -3855,11 +3872,12 @@
 
   function acceptNativeThread(payload) {
     if (!state.open || state.loading || !state.focalModel || !payload?.sidepeekObservedThreads) return;
-    const { replies, pagination, unavailableIds } = Core.parseTweetDetail({ data: {}, ...payload }, state.focalTweetId,
-      [state.focalModel, ...state.replies]);
+    const { replies, ancestors, pagination, unavailableIds } = Core.parseTweetDetail({ data: {}, ...payload }, state.focalTweetId,
+      [state.focalModel, ...state.ancestors, ...state.replies]);
     const signature = () => JSON.stringify([...state.inlinePages].map(([key, page]) => [key, page.cursor, page.gateFor]));
     const previous = signature();
     const { changed } = mergeReplyModels(replies, unavailableIds);
+    if (ancestors.length) state.ancestors = ancestors;
     rememberInlinePages(pagination);
     if (changed || previous !== signature()) {
       state.tree = Core.buildConversationTree(visibleReplies(), state.focalTweetId);
@@ -3980,6 +3998,16 @@
     }
   }
 
+  function shouldRenderParentContext() {
+    // Root posts and first-level replies already have enough context in the
+    // current view. Only deeper replies need an ancestor chain in the drawer.
+    if (state.ancestors.length < 2) return false;
+    const nearestParent = state.ancestors[state.ancestors.length - 1];
+    // Detail pages often render the parent article beside the selected reply.
+    // Repeating that article in SideX adds no context for the user.
+    return !nearestParent?.id || !findDetailFocalArticle(nearestParent.id);
+  }
+
   function scopeReplyPage(tweetId, parsed) {
     if (tweetId === state.focalTweetId) return parsed;
     const byId = new Map([...state.replies, ...parsed.replies].map(reply => [reply.id, reply]));
@@ -4012,9 +4040,10 @@
       const json = await requestPage("READ_THREAD", { tweetId: page.requestTweetId, cursor: page.cursor });
       if (!state.open || generation !== state.threadGeneration || state.inlinePages.get(key) !== page) return;
       const section = page.gateFor ? state.threadPages.get(page.gateFor)?.sectionLabel || foldedText() : "";
-      const { focal, replies, pagination, unavailableIds } = scopeReplyPage(page.branchRootId,
-        Core.parseTweetDetail(json, page.requestTweetId, [state.focalModel, ...state.replies], section));
+      const { focal, replies, ancestors, pagination, unavailableIds } = scopeReplyPage(page.branchRootId,
+        Core.parseTweetDetail(json, page.requestTweetId, [state.focalModel, ...state.ancestors, ...state.replies], section));
       const { added } = mergeReplyModels(replies, unavailableIds);
+      if (ancestors.length && page.requestTweetId === state.focalTweetId) state.ancestors = ancestors;
       if (focal?.id === state.focalTweetId) state.focalModel = focal;
       state.tree = Core.buildConversationTree(visibleReplies(), state.focalTweetId);
       rememberInlinePages(pagination, key);
@@ -4093,10 +4122,54 @@
     if (tweetId !== state.focalTweetId && row.querySelector(".sidepeek-load-more-btn")) connectReplyContinuation(row);
   }
 
+  // X often returns the selected reply and its descendants without the posts
+  // above it. Read the missing parent posts individually so the sidebar can
+  // show the same conversation context that the native detail view implies.
+  async function resolveAncestorContext(focal, initialAncestors, generation) {
+    if (!focal?.inReplyToId) return initialAncestors || [];
+    const models = new Map((initialAncestors || []).map(model => [model.id, model]));
+    const visited = new Set();
+    let parentId = focal.inReplyToId;
+
+    while (parentId && !visited.has(parentId) && visited.size < 12) {
+      if (!state.open || generation !== state.threadGeneration) return null;
+      visited.add(parentId);
+      let parent = models.get(parentId);
+      if (!parent) {
+        try {
+          const json = await requestPage("READ_THREAD", { tweetId: parentId });
+          if (!state.open || generation !== state.threadGeneration) return null;
+          const parsed = Core.parseTweetDetail(json, parentId, [focal, ...models.values()]);
+          for (const ancestor of parsed.ancestors || []) models.set(ancestor.id, ancestor);
+          parent = parsed.focal;
+          if (parent) models.set(parent.id, parent);
+        } catch (err) {
+          console.warn("[SideX] 读取父帖失败:", err);
+          break;
+        }
+      }
+      if (!parent) break;
+      parentId = parent.inReplyToId || "";
+    }
+
+    const ordered = [];
+    const pathSeen = new Set();
+    parentId = focal.inReplyToId;
+    while (parentId && !pathSeen.has(parentId)) {
+      pathSeen.add(parentId);
+      const parent = models.get(parentId);
+      if (!parent) break;
+      ordered.unshift(parent);
+      parentId = parent.inReplyToId || "";
+    }
+    return ordered;
+  }
+
   async function fetchThread(tweetId) {
     const generation = ++state.threadGeneration;
     clearCommentNodes();
     state.focalModel = null;
+    state.ancestors = [];
     state.replies = [];
     state.tree = null;
     state.loading = true;
@@ -4121,8 +4194,11 @@
     try {
       const json = await requestPage("READ_THREAD", { tweetId });
       if (!state.open || state.focalTweetId !== tweetId || generation !== state.threadGeneration) return;
-      const { focal, replies, cursor, pagination, unavailableIds } = Core.parseTweetDetail(json, tweetId);
+      const { focal, replies, ancestors, cursor, pagination, unavailableIds } = Core.parseTweetDetail(json, tweetId);
+      const resolvedAncestors = await resolveAncestorContext(focal, ancestors, generation);
+      if (!state.open || state.focalTweetId !== tweetId || generation !== state.threadGeneration) return;
       state.focalModel = focal;
+      state.ancestors = resolvedAncestors || ancestors;
       state.replies = replies;
       state.unavailableReplyIds = new Set(unavailableIds);
       state.tree = Core.buildConversationTree(visibleReplies(), tweetId);
@@ -4164,8 +4240,8 @@
 
       const previousPage = state.threadPages.get(commentId) || {};
       const gated = state.openGatedThreads.has(commentId);
-      const { focal, replies, cursor: nextCursor, pagination, unavailableIds } = scopeReplyPage(commentId,
-        Core.parseTweetDetail(json, commentId, [state.focalModel, ...state.replies], gated ? previousPage.sectionLabel || foldedText() : ""));
+      const { focal, replies, ancestors, cursor: nextCursor, pagination, unavailableIds } = scopeReplyPage(commentId,
+        Core.parseTweetDetail(json, commentId, [state.focalModel, ...state.ancestors, ...state.replies], gated ? previousPage.sectionLabel || foldedText() : ""));
       const beforeIds = new Set(state.replies.map(reply => reply.id));
 
       mergeReplyModels(replies, unavailableIds, commentId !== state.focalTweetId ? commentId : null);
@@ -4177,6 +4253,7 @@
         existing.reportedReplyCount = focal.reportedReplyCount;
       }
       if (focal && commentId === state.focalTweetId) state.focalModel = focal;
+      if (ancestors.length && commentId === state.focalTweetId) state.ancestors = ancestors;
       rememberThreadCursor(commentId, nextCursor, cursor);
       state.threadPages.set(commentId, {
         ...pagination,
@@ -4317,6 +4394,7 @@
         state.manualReplyLoading = false;
         syncFocalHighlight();
         state.focalModel = null;
+        state.ancestors = [];
         state.replies = [];
         state.tree = null;
         state.threadCursors.clear();
@@ -4537,22 +4615,8 @@
     ) {
       return true;
     }
-
-    // 5. 向上遍历检查是否位于包含 "𝕏 Article" / "Article" 徽章的独立卡片组件内部
-    let parent = target.parentElement;
-    while (parent && parent !== article && article.contains(parent)) {
-      if (parent.tagName === "ARTICLE" || parent.getAttribute?.("data-testid") === "tweet") {
-        break;
-      }
-      if (
-        parent.textContent?.includes("𝕏 Article") ||
-        parent.textContent?.includes("X Article")
-      ) {
-        return true;
-      }
-      parent = parent.parentElement;
-    }
-
+    // Do not infer card navigation from ancestor text. A normal post can
+    // mention “X Article” in its own body, which must still open SideX.
     return false;
   }
 

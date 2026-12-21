@@ -53,6 +53,36 @@ test('x-web explicit links, quotes and engagement controls retain native behavio
   assert.equal(p.calls.length, 0);
 });
 
+test('mentioning X Article in ordinary post text does not bypass SideX, while an Article card still navigates natively', async t => {
+  const p = createPage({ setupWindow: w => {
+    modernPost(w, 'flex flex-col gap-1');
+    const article = w.document.querySelector('main article');
+    article.querySelector('[dir="auto"] span').textContent = 'A normal post mentioning X Article in its body';
+    const card = w.document.createElement('div');
+    card.setAttribute('data-testid', 'article-card');
+    card.innerHTML = '<span>Actual Article card</span>';
+    article.append(card);
+    const external = w.document.createElement('a');
+    external.href = 'https://example.com/docs';
+    external.textContent = 'External link';
+    article.append(external);
+  } });
+  t.after(() => p.w.close()); await tick();
+
+  p.query('[dir="auto"] span').click(); await tick();
+  assert.ok(p.query('#sidepeek-drawer-root.sidepeek-open'));
+  assert.equal(p.calls.find(m => m.type === 'READ_THREAD')?.tweetId, '100');
+
+  for (const selector of ['[data-testid="article-card"] span', 'a[href="https://example.com/docs"]']) {
+    let allowed = null;
+    const target = p.query(selector);
+    target.addEventListener('click', e => { allowed = !e.defaultPrevented; });
+    target.click();
+    assert.equal(allowed, true, selector);
+  }
+  assert.equal(p.calls.filter(m => m.type === 'READ_THREAD').length, 1);
+});
+
 test('x-web detail posts without a navigation row or former class still open the matching conversation', async t => {
   const p = createPage({ setupWindow(w) {
     modernPost(w, 'flex flex-col gap-1');

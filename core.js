@@ -478,18 +478,31 @@
     }
     const focal = byId.get(focalId) || null;
 
-    if (!focal) return { focal: null, replies: [], cursor: null, pagination, unavailableIds: [...unavailable] };
+    if (!focal) return { focal: null, replies: [], ancestors: [], cursor: null, pagination, unavailableIds: [...unavailable] };
 
-    const ancestors = new Set();
+    const ancestorIds = new Set();
     let ancId = focal.inReplyToId;
-    while (ancId && !ancestors.has(ancId)) {
-      ancestors.add(ancId);
+    while (ancId && !ancestorIds.has(ancId)) {
+      ancestorIds.add(ancId);
       ancId = byId.get(ancId)?.inReplyToId || "";
+    }
+
+    // Keep the parent chain available to the sidebar. Replies still exclude
+    // these models, while callers can render them as conversation context.
+    const ancestors = [];
+    let ancestorId = focal.inReplyToId;
+    const seenAncestors = new Set();
+    while (ancestorId && !seenAncestors.has(ancestorId)) {
+      seenAncestors.add(ancestorId);
+      const ancestor = byId.get(ancestorId);
+      if (!ancestor) break;
+      ancestors.unshift(ancestor);
+      ancestorId = ancestor.inReplyToId || "";
     }
 
     function descendsFromFocal(model) {
       if (!model || model.id === focalId) return false;
-      if (ancestors.has(model.id)) return false;
+      if (ancestorIds.has(model.id)) return false;
       // 只要属于当前推文会话（conversation_id 匹配），一律收纳进 replies
       if (model.conversationId && model.conversationId === focalId) return true;
       if (model.inReplyToId === focalId) return true;
@@ -509,7 +522,7 @@
     const inScope = entry => entry.branchRootId === focalId || descendsFromFocal(byId.get(entry.branchRootId));
     pagination.inlineCursors = pagination.inlineCursors.filter(inScope);
     pagination.inlineModules = pagination.inlineModules.filter(inScope);
-    return { focal, replies, cursor: pagination.cursor, pagination, unavailableIds: [...unavailable] };
+    return { focal, replies, ancestors, cursor: pagination.cursor, pagination, unavailableIds: [...unavailable] };
   }
 
   /**

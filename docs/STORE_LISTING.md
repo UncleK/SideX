@@ -1,6 +1,6 @@
 # Chrome Web Store Listing Description
 
-v1.1.43：中英文合并说明，英文在前、中文在后。将下方全文粘贴到现有商店项目的详细说明中；上传 ZIP 不会自动更新说明。
+v1.1.44：中英文合并说明，英文在前、中文在后。将下方全文粘贴到现有商店项目的详细说明中；上传 ZIP 不会自动更新说明。
 
 ```text
 SideX brings X (Twitter) comments beside your timeline. Click a post's text or blank area to read replies in the right-hand column without losing your place.
@@ -16,7 +16,9 @@ FEATURES
 • Translation: click the icon after Like to show or hide a translation. Google is the default, with X official translation available in settings.
 • Appearance: follow X's theme, resize the sidebar, or pin it to keep it open. Auto-pin is off by default.
 
-WHAT'S NEW IN 1.1.43
+WHAT'S NEW IN 1.1.44
+• Parent context is shown only for deeper replies when the nearest parent is absent from the current X page, avoiding duplicate cards for ordinary posts and first-level replies.
+• Ordinary text mentioning “X Article” no longer triggers native Article navigation. Genuine Article cards and external links keep their normal X behavior.
 • Google is now the default translation provider. The translation menu offers Google and X official translation.
 • Nested reply previews now start at 3. Saved reply counts and X official translation preferences are preserved.
 
@@ -48,7 +50,9 @@ SideX 把 X 的评论区放到右侧。点击帖子正文或空白处，即可�
 • 翻译：点击点赞后的翻译图标显示或隐藏译文。默认使用 Google，也可在设置中切换到 X 官方翻译。
 • 外观与固定：跟随 X 主题，支持调整宽度和固定侧栏；自动固定默认关闭。
 
-1.1.43 更新
+1.1.44 更新
+• 只有当前 X 页面没有最近父帖时，深层回复才显示父帖上下文。普通帖子和一级回复不再重复显示父帖卡片。
+• 普通正文提到“X Article”时不再误触发原生文章跳转，真正的 Article 卡片和外链继续使用 X 的正常行为。
 • 默认翻译方式改为 Google，翻译菜单提供 Google 和 X 官方翻译。
 • 次级回复默认预览 3 条。已保存的预览条数和 X 官方翻译设置会保留。
 

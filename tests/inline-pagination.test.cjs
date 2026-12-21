@@ -16,7 +16,7 @@ function moduleEntry(id, posts, cursor) {
   } };
 }
 const entry = result => ({ content: { itemContent: { tweet_results: { result } } } });
-function detail(modules, { posts = [tweet('100', '99')], bottom, end = true } = {}) {
+function detail(modules, { posts = [tweet('100')], bottom, end = true } = {}) {
   return { data: { instructions: [{ type: 'TimelineAddEntries', entries: [
     ...posts.map(entry), ...modules,
     ...(bottom ? [{ content: { cursorType: 'Bottom', value: bottom } }] : [])

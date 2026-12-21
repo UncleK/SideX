@@ -2748,6 +2748,26 @@ a.sidepeek-handle:hover { text-decoration: underline; }
   font-size: 15px;
   font-weight: 700;
 }
+
+.sidepeek-parent-context {
+  border-bottom: 1px solid var(--sp-border);
+  background: color-mix(in srgb, var(--sp-soft) 42%, transparent);
+}
+
+.sidepeek-parent-context-label {
+  padding: 10px 16px 6px;
+  color: var(--sp-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.sidepeek-parent-context .sidepeek-parent-comment {
+  padding-top: 6px;
+  padding-bottom: 8px;
+}
+
 .sidepeek-pagination-end,
 .sidepeek-pagination-paused,
 .sidepeek-pagination-error {

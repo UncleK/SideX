@@ -75,6 +75,52 @@ test('nested conversation reads exclude siblings and retain descendants through 
   assert.deepEqual(Array.from(page.replies, v => v.id), ['105']);
 });
 
+test('nested focal tweets expose their parent chain while keeping ancestors out of replies', t => {
+  const Core = core(t);
+  const values = [tweet('100'), tweet('101', '100'), tweet('102', '101'), tweet('103', '102')];
+  values.forEach(v => v.legacy.conversation_id_str = '100');
+  const parsed = Core.parseTweetDetail(detail(values), '102');
+  assert.deepEqual(Array.from(parsed.ancestors, v => v.id), ['100', '101']);
+  assert.deepEqual(Array.from(parsed.replies, v => v.id), ['103']);
+});
+
+test('missing parent posts are fetched by id and rendered as context', async t => {
+  const p = createPage({ request: m => {
+    if (m.tweetId === '102') return detail([tweet('102', '101'), tweet('103', '102')]);
+    if (m.tweetId === '101') return detail([tweet('101', '100')]);
+    return detail([tweet('100')]);
+  } });
+  t.after(() => p.w.close());
+  p.w.document.querySelector('article a').href = '/reader/status/102';
+  await tick(); p.clickPost(0); await tick();
+  assert.deepEqual(p.calls.filter(m => m.type === 'READ_THREAD').map(m => m.tweetId), ['102', '101', '100']);
+  assert.ok(p.query('.sidepeek-parent-context'));
+  assert.deepEqual([...p.w.document.querySelectorAll('.sidepeek-parent-comment')].map(node => node.dataset.id), ['100', '101']);
+  assert.ok(p.query('.sidepeek-comment-item[data-id="103"]'));
+});
+
+test('first-level replies do not repeat a parent context card', async t => {
+  const p = createPage({ request: () => detail([tweet('101', '100'), tweet('102', '101')]) });
+  t.after(() => p.w.close());
+  p.w.document.querySelector('article a').href = '/reader/status/101';
+  await tick(); p.clickPost(0); await tick();
+  assert.equal(p.query('.sidepeek-parent-context'), null);
+});
+
+test('deep replies omit context when the nearest parent is on the X page', async t => {
+  const p = createPage({ request: m => {
+    if (m.tweetId === '102') return detail([tweet('102', '101'), tweet('103', '102')]);
+    if (m.tweetId === '101') return detail([tweet('101', '100')]);
+    return detail([tweet('100')]);
+  } });
+  t.after(() => p.w.close());
+  const articles = p.w.document.querySelectorAll('article');
+  articles[0].querySelector('a').href = '/reader/status/102';
+  articles[1].querySelector('a').href = '/reader/status/101';
+  await tick(); p.clickPost(0); await tick();
+  assert.equal(p.query('.sidepeek-parent-context'), null);
+});
+
 test('bottom pagination wins over inline thread cursors and promoted entries stay excluded', t => {
   const Core = core(t);
   const json = detail([tweet('100'), tweet('101', '100')], 'next-page');
