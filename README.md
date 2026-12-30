@@ -16,7 +16,7 @@
       <img src="https://img.shields.io/badge/Chrome_Web_Store-Available-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
     </a>
     <img src="https://img.shields.io/badge/Manifest-V3-blue?style=flat-square" alt="Manifest V3" />
-    <img src="https://img.shields.io/badge/Version-1.1.39-00b4f8?style=flat-square" alt="Version 1.1.39" />
+    <img src="https://img.shields.io/badge/Version-1.1.45-00b4f8?style=flat-square" alt="Version 1.1.45" />
     <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Brave-success?style=flat-square" alt="Supported Browsers" />
     <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
   </p>
@@ -46,7 +46,7 @@
 * 📌 **Optional panel pinning**: Keep the panel open across outside clicks, Esc and X navigation, with the active post highlighted. You can still switch posts or close the panel manually. Automatic pinning defaults to off and applies to newly opened panels.
 * 💬 **Quick replies and official dialogs**: The compact quick toolbar has seven entries: images, GIFs, polls, emoji, scheduling, location and content disclosure (flag). Send text, emoji and up to four JPG/PNG/WebP images directly. Advanced tools open X's actual dialogs above the sidebar. In Official mode, clicking a comment's reply icon opens the official reply dialog in the current page without another browser window.
 * ✍️ **Separate text drafts**: Unsent text is kept separately per post and reply target and restored on return. A successful reply clears its draft and selected recipient, returning the composer to the main post. Failed sends retain both; late confirmations preserve newer drafts. Switch posts and close comments freely. Refreshing or closing the tab clears drafts; images are not retained after closing or switching replies.
-* 🔄 **Native interactions first**: Quotes open X's official in-page composer with the original-post card. Sharing uses X's official menu with account and media-specific options, even for replies absent from the native timeline. Reuse native like and bookmark controls when the same post is rendered on the page; other comments use X session requests.
+* 🔄 **Native interactions first**: Click Repost to open the X menu beside the sidebar button. If the menu is unavailable, SideX offers repost and quote options. Quotes open X's official in-page composer with the original-post card. Sharing uses X's official menu with account and media-specific options, even for replies absent from the native timeline. Reuse native like and bookmark controls when the same post is rendered on the page; other comments use X session requests.
 * ✨ **Grok and official More menu**: Analyze the selected reply with Grok or open X's official three-dot menu from its header, including replies absent from the native timeline. Grok, Chat and official menus appear above the SideX sidebar.
 * 🌐 **Translation options**: Translate from the compact icon directly after Like in each reply's action bar, then click again to hide the translation. Google is the default, with X official translation available in settings.
 * 👤 **Profile hover cards**: Hover authors, reply recipients or @mentions in reply text. Reuse X's actual card and interactions, including its loaded native profile component for users absent from the main page. If the native component is unavailable, show a fallback with biography, relationship counts and followers you know.
@@ -100,6 +100,8 @@ SideX is an independent open-source productivity extension and is **not affiliat
 ---
 
 ## Development and verification
+
+[Version 1.1.45](docs/releases/v1.1.45.md) opens the Repost and Quote menu next to the sidebar button. The fallback menu adjusts to the width of its labels.
 
 Version 1.1.39 updates the inline reply request for X's current web client and keeps the native hover background on the selected post while SideX is open. The background follows the selected post and clears when the sidebar closes. See the [bilingual release notes](docs/releases/v1.1.39.md), [QA record](docs/QA_20261108.md), and [combined store description](docs/STORE_LISTING.md).
 

@@ -592,6 +592,12 @@ function nativeMenuFixture(w, kind = 'share') {
           const target = instance.render();
           rendered.push({ props: tree.props, target, providers });
           const button = w.document.createElement('button');
+          if (kind === 'repost') {
+            const share = w.document.createElement('button');
+            share.setAttribute('aria-haspopup', 'menu');
+            host.append(share);
+            button.dataset.testid = 'retweet';
+          }
           if (kind === 'more') button.dataset.testid = 'caret';
           button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
           button.addEventListener('click', () => {
@@ -886,4 +892,20 @@ test('Google chunks preserve the complete Unicode text, links and whitespace; re
   const count = requests.length;
   await context.translateWithGoogle(text, 'zh');
   assert.equal(requests.length, count);
+});
+
+test('native repost opens only the retweet menu for the requested sidebar tweet', async t => {
+  let fixture;
+  const b = bridge(() => ({ ok: true, json: async () => ({ data: tweet('123') }) }),
+    w => { fixture = nativeMenuFixture(w, 'repost'); });
+  t.after(() => b.w.close());
+  await b.w.fetch('/i/api/graphql/observed/TweetDetail?variables=%7B%7D');
+  const result = await b.send({ type: 'OPEN_NATIVE_REPOST', tweetId: '123', menuToken: 8,
+    anchor: { left: 800, top: 300, width: 34, height: 34 } });
+  assert.equal(result.opened, true);
+  assert.equal(fixture.rendered[0].target.id_str, '123');
+  assert.equal(fixture.props.tweet, fixture.original);
+  assert.ok(b.w.document.querySelector('[data-sidex-native-repost="123"] [data-testid="retweet"][aria-expanded="true"]'));
+  await b.send({ type: 'CLOSE_NATIVE_SHARE', tweetId: '123' });
+  assert.equal(b.w.document.querySelector('[data-sidex-native-repost], [role="menu"]'), null);
 });

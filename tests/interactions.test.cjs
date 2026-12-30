@@ -346,7 +346,7 @@ test('Quote opens the exact sidebar target in the official composer once and pre
   const editor = p.query('.sidepeek-footer-textarea'); editor.value = 'Keep this reply';
   editor.dispatchEvent(new p.w.Event('input', { bubbles: true }));
   for (let i = 0; i < 2; i++) {
-    p.query('.sidepeek-act-repost').click(); p.query('.sidepeek-menu-act-quote').click();
+    p.query('.sidepeek-act-repost').click(); await tick(); p.query('.sidepeek-menu-act-quote').click();
   }
   await tick();
   assert.equal(p.calls.filter(m => m.type === 'OPEN_NATIVE_QUOTE').length, 1);
@@ -361,7 +361,7 @@ test('an unavailable native quote reports the failure without pasting a URL or o
   const p = createPage({ request: m => m.type === 'OPEN_NATIVE_QUOTE' ? { opened: false } : thread(m.tweetId) });
   t.after(() => p.w.close()); p.w.open = () => assert.fail('No bare-link fallback');
   await tick(); p.clickPost(0); await tick();
-  p.query('.sidepeek-act-repost').click(); p.query('.sidepeek-menu-act-quote').click(); await tick();
+  p.query('.sidepeek-act-repost').click(); await tick(); p.query('.sidepeek-menu-act-quote').click(); await tick();
   assert.match(p.query('#sidepeek-toast').textContent, /官方引用暂时不可用/);
   assert.equal(p.query('.sidepeek-footer-textarea').value, '');
 });
@@ -734,4 +734,31 @@ test('late-mounted native posts update the sidebar without counting animated dig
   native.innerHTML = '<a href="/reader/status/101"><time>Now</time></a><button data-testid="like" aria-label="11 Likes. Like"><span>10</span><span>11</span></button>';
   p.w.document.querySelector('main').append(native); await tick(50);
   assert.equal(p.query('.sidepeek-act-like').textContent.trim(), '11');
+});
+
+test('repost uses the sidebar position without clicking a timeline trigger or sending a repost', async t => {
+  let finish;
+  const p = createPage({ request: m => m.type === 'OPEN_NATIVE_REPOST'
+    ? new Promise(resolve => { finish = resolve; }) : thread(m.tweetId) });
+  t.after(() => p.w.close());
+  const row = p.w.document.querySelectorAll('main article')[1];
+  row.querySelector('a').href = '/reader/status/101';
+  const native = p.w.document.createElement('button');
+  native.dataset.testid = 'retweet';
+  let clicks = 0;
+  native.onclick = () => clicks++;
+  row.append(native);
+  await tick(); p.clickPost(0); await tick();
+  const btn = p.query('.sidepeek-act-repost');
+  btn.getBoundingClientRect = () => ({ left: 910, top: 137, width: 40, height: 26 });
+  btn.click(); await tick();
+  const call = p.calls.find(m => m.type === 'OPEN_NATIVE_REPOST');
+  assert.equal(call.tweetId, '101');
+  assert.equal(call.anchor.left, 910);
+  assert.equal(call.anchor.top, 137);
+  assert.equal(clicks, 0);
+  btn.click(); await tick();
+  finish({ opened: false }); await tick();
+  assert.equal(p.query('.sidepeek-repost-menu'), null);
+  assert.equal(p.calls.some(m => m.type === 'TOGGLE_ACTION' || m.type === 'OPEN_NATIVE_QUOTE'), false);
 });

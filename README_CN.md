@@ -16,7 +16,7 @@
       <img src="https://img.shields.io/badge/Chrome_Web_Store-官方商店上架-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
     </a>
     <img src="https://img.shields.io/badge/Manifest-V3-blue?style=flat-square" alt="Manifest V3" />
-    <img src="https://img.shields.io/badge/Version-1.1.39-00b4f8?style=flat-square" alt="Version 1.1.39" />
+    <img src="https://img.shields.io/badge/Version-1.1.45-00b4f8?style=flat-square" alt="Version 1.1.45" />
     <img src="https://img.shields.io/badge/Browser-Chrome%20%7C%20Edge%20%7C%20Brave-success?style=flat-square" alt="Supported Browsers" />
     <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
   </p>
@@ -46,7 +46,7 @@
 * 📌 **可选固定面板**：固定后，点击外部、按 Esc 和 X 站内导航会保留面板，并高亮对应帖子；仍可切帖或手动关闭。自动固定默认关闭，仅影响新打开的面板。
 * 💬 **快捷回复与官方弹窗**：快捷栏固定为紧凑样式，保留图片、GIF、投票、表情、定时、位置和内容披露（旗帜）7 个入口。文字、表情和最多 4 张 JPG/PNG/WebP 可快捷发送；高级工具在当前页打开 X 官方弹层。选择“官方弹窗”后，点击评论下方的回复图标直接打开官方回复框，不新开浏览器窗口。
 * ✍️ **多条文字草稿**：按帖子和回复对象分别暂存未发送的文字，切回时恢复。回复成功后清空已发送草稿和当前回复对象，默认回到回复主帖；失败保留文字与对象，迟到的成功回执不覆盖新草稿。切帖和关闭评论区直接响应。草稿仅在当前标签页保留，刷新页面或关闭标签页后清空；关闭或切换回复后不恢复图片附件。
-* 🔄 **官方交互优先**：引用在当前页面打开 X 官方编辑器并显示原帖卡片；分享复用官方菜单，选项随账号权限和媒体类型变化，也支持主页面未渲染的评论。同一帖子已在页面原生渲染时，优先使用官方点赞、收藏并同步状态；其余评论通过 X 会话请求处理。
+* 🔄 **官方交互优先**：点击转发时优先在侧栏按钮旁打开 X 官方菜单。官方菜单暂不可用时，SideX 提供转发和引用选项。引用在当前页面打开 X 官方编辑器并显示原帖卡片；分享复用官方菜单，选项随账号权限和媒体类型变化，也支持主页面未渲染的评论。同一帖子已在页面原生渲染时，优先使用官方点赞、收藏并同步状态；其余评论通过 X 会话请求处理。
 * ✨ **Grok 与官方更多菜单**：从回复右上角调用 Grok 分析当前回复，或打开 X 官方三个点菜单，也支持主页面未渲染的评论。Grok、Chat 和官方菜单显示在 SideX 侧栏前方。
 * 🌐 **可选翻译方式**：点击操作栏中点赞后面的图标显示译文，再次点击隐藏。默认使用 Google，也可在扩展设置中切换到 X 官方翻译。
 * 👤 **用户悬浮卡**：支持作者、回复对象和正文中的 @用户。优先复用官方资料卡及其交互；主页面没有对应用户时，使用 X 已加载的原生资料卡组件。原生组件不可用时显示包含简介、关注关系和共同关注的后备卡片。
@@ -100,6 +100,8 @@ SideX 是一款完全开源、用于提升个人阅读效率的第三方辅助�
 ---
 
 ## 开发与验证
+
+[1.1.45](docs/releases/v1.1.45.md) 将“转帖 / 引用”菜单定位到侧栏转发按钮旁。备用菜单会根据文字长度调整宽度。
 
 1.1.39 适配 X 当前的侧栏回帖接口。侧栏打开时，当前主帖保留 X 原生悬停底色，切帖时底色随之切换，关栏后恢复。详见[中英文更新说明](docs/releases/v1.1.39.md)、[实装验收记录](docs/QA_20261108.md)和[合并商店说明](docs/STORE_LISTING.md)。
 

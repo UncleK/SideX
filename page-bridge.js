@@ -947,9 +947,9 @@
   }
 
   function xWebTemplate(kind, tweetId, focalTweetId) {
-    const selectors = { more: 'button:has(use[href="#icon-more-dots-hor"])', share: '[data-engagement-action="share"]',
+    const selectors = { repost: '[data-engagement-action="retweet"], [data-engagement-action="repost"]', more: 'button:has(use[href="#icon-more-dots-hor"])', share: '[data-engagement-action="share"]',
       grok: 'button:has(svg[data-icon="icon-logo-grok"])' };
-    const fragment = { more: 'moreMenu_tweet', share: 'shareButton_tweet', grok: 'grokAnalyzeButton_tweet' }[kind];
+    const fragment = { repost: 'retweetButton_tweet', more: 'moreMenu_tweet', share: 'shareButton_tweet', grok: 'grokAnalyzeButton_tweet' }[kind];
     let fallback;
     for (const button of document.querySelectorAll(`main article ${selectors[kind]}`)) {
       const key = Object.keys(button).find(name => name.startsWith('__reactFiber$'));
@@ -1367,6 +1367,7 @@
         observer = new MutationObserver(() => {
           if (!host.isConnected || generation !== nativeShareGeneration) { close(); return; }
           const button = host.querySelector(kind === 'grok' ? 'button' : 'button[aria-haspopup="menu"]');
+          if (kind === 'repost' && button && !button.closest('[data-engagement-action="retweet"], [data-engagement-action="repost"]')) { close(); return; }
           if (!button) return;
           if (!clicked) {
             if (button.disabled || button.getAttribute('aria-disabled') === 'true') { close(); return; }
@@ -1409,6 +1410,8 @@
     host.setAttribute(`data-sidex-native-${kind}`, tweetId);
     Object.assign(host.style, { position: "fixed", left: `${anchor.left}px`, top: `${anchor.top}px`,
       width: `${anchor.width}px`, height: `${anchor.height}px`, zIndex: "2147483646" });
+    // Mount X's action bar for the target, but only expose its menu portal.
+    if (kind === "repost") Object.assign(host.style, { opacity: "0", pointerEvents: "none" });
     // The drawer is transformed, so a fixed child would add the drawer's
     // offset a second time. Keep the native anchor in viewport coordinates.
     document.body.append(host);
@@ -1434,6 +1437,10 @@
           id: tweetId, tweetId, tweet, isFocalTweet: false, liveCounts: {}, promotedContent: undefined,
           socialContext: undefined, forwardPivotInfo: undefined, nudges: undefined,
           bookmarkFolderId: undefined, withRemoveFromBookmarks: false };
+        if (kind === "repost") Object.assign(menuProps, {
+          enableKeyboardShortcuts: false, likeActionIconContainerRef: undefined, grokAction: undefined,
+          withAnalyticsAction: false, withCount: false
+        });
         if (kind === "more") Object.assign(menuProps, {
           // Timeline feedback and dismiss callbacks close over their source row.
           feedbackItems: undefined, forwardPivotDisplayType: undefined, forwardPivotLandingUrl: undefined,
@@ -1448,10 +1455,21 @@
         for (const { type, value } of providers) tree = React.createElement(type, { value }, tree);
         observer = new MutationObserver(() => {
           if (!host.isConnected || generation !== nativeShareGeneration) { close(); return; }
-          const button = host.querySelector(kind === "more" ? 'button[data-testid="caret"]' : 'button[aria-haspopup="menu"]');
+          const button = host.querySelector(kind === "repost"
+            ? 'button:is([data-testid="retweet"], [data-testid="unretweet"])[aria-haspopup="menu"]'
+            : kind === "more" ? 'button[data-testid="caret"]' : 'button[aria-haspopup="menu"]');
           if (!button) return;
           if (!clicked) {
             if (button.disabled || button.getAttribute("aria-disabled") === "true") { close(); return; }
+            if (kind === "repost") {
+              const rect = button.getBoundingClientRect();
+              // Offset the bar so the native trigger is centered on the sidebar button.
+              const dx = anchor.left - rect.left + (anchor.width - rect.width) / 2;
+              const dy = anchor.top - rect.top + (anchor.height - rect.height) / 2;
+              host.style.left = (anchor.left + dx) + "px";
+              host.style.top = (anchor.top + dy) + "px";
+              for (const control of host.querySelectorAll("button, a, [tabindex]")) control.tabIndex = -1;
+            }
             clicked = true;
             button.click();
           } else if (button.getAttribute("aria-expanded") === "true" && document.querySelector('#layers [role="menu"]')) {
@@ -1554,6 +1572,7 @@
       let payload;
       if (message.type === "OPEN_NATIVE_REPLY") payload = openNativeReply(tweetId, message.quickTool === true);
       else if (message.type === "OPEN_NATIVE_QUOTE") payload = await openNativeQuote(tweetId);
+      else if (message.type === "OPEN_NATIVE_REPOST") payload = await openNativeShare(tweetId, message.anchor, message.menuToken, "repost");
       else if (message.type === "OPEN_NATIVE_SHARE") payload = await openNativeShare(tweetId, message.anchor, message.menuToken);
       else if (message.type === "OPEN_NATIVE_MORE") payload = await openNativeShare(tweetId, message.anchor, message.menuToken, "more", message.focalTweetId);
       else if (message.type === "OPEN_NATIVE_GROK") payload = await openNativeGrok(tweetId);

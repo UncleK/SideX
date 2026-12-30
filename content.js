@@ -2218,7 +2218,7 @@
           <button type="button" class="sidepeek-action-btn sidepeek-act-reply" title="${t("replyAction")}">
             <span class="sidepeek-action-btn-surface">${ICONS.reply} <span>${formatCount(model.counts.replies)}</span></span>
           </button>
-          <button type="button" class="sidepeek-action-btn sidepeek-act-repost ${model.flags.reposted ? "active" : ""}" title="${t("repostAction")}">
+          <button type="button" class="sidepeek-action-btn sidepeek-act-repost ${model.flags.reposted ? "active" : ""}" aria-haspopup="menu" aria-expanded="false" title="${t("repostAction")}">
             <span class="sidepeek-action-btn-surface">${ICONS.repost} <span>${formatCount(model.counts.reposts)}</span></span>
           </button>
           <button type="button" class="sidepeek-action-btn sidepeek-act-like ${model.flags.liked ? "active" : ""}" title="${t("likeAction")}">
@@ -3107,6 +3107,8 @@
   }
 
   function clearCommentNodes() {
+    closeShareMenu();
+    closeRepostMenu();
     for (const observer of nativeActionObservers.values()) observer.disconnect();
     nativeActionObservers.clear();
     nativeActionArticles.clear();
@@ -3177,8 +3179,8 @@
     if (tweetId) requestPage("CLOSE_NATIVE_SHARE", { tweetId }).catch(() => {});
   }
 
-  async function openShareMenu(model, actShare) {
-    if (activeShareBtn === actShare && document.querySelector('[data-sidex-native-share]')) {
+  async function openShareMenu(model, actShare, repost = false) {
+    if (activeShareBtn === actShare && (repost || document.querySelector('[data-sidex-native-share]'))) {
       closeShareMenu();
       return;
     }
@@ -3191,17 +3193,21 @@
     actShare.setAttribute("aria-haspopup", "menu");
     const rect = actShare.getBoundingClientRect();
     try {
-      const result = await requestPage("OPEN_NATIVE_SHARE", { tweetId: model.id, menuToken: generation,
+      const result = await requestPage(repost ? "OPEN_NATIVE_REPOST" : "OPEN_NATIVE_SHARE", { tweetId: model.id, menuToken: generation,
         anchor: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } });
       if (generation !== shareMenuGeneration) return;
       if (!result?.opened) {
         closeShareMenu();
+        if (repost) return showRepostFallback(model, actShare);
         if (!openNativeMenu(model, 'button[aria-label="Share post"], button[aria-label="分享帖子"], button[aria-label="分享推文"]')) showToast(t("nativeShareNotReady"));
         return;
       }
       actShare.setAttribute("aria-expanded", "true");
     } catch {
-      if (generation === shareMenuGeneration) { closeShareMenu(); showToast(t("nativeShareNotReady")); }
+      if (generation !== shareMenuGeneration) return;
+      closeShareMenu();
+      if (repost) showRepostFallback(model, actShare);
+      else showToast(t("nativeShareNotReady"));
     }
   }
 
@@ -3213,6 +3219,7 @@
 
   function closeRepostMenu() {
     if (activeRepostMenu) {
+      activeRepostBtn?.setAttribute("aria-expanded", "false");
       activeRepostMenu.remove();
       activeRepostMenu = null;
       activeRepostBtn = null;
@@ -3220,15 +3227,15 @@
   }
 
   function openRepostMenu(model, actRepost) {
-    if (openNativeMenu(model, '[data-testid="retweet"], [data-testid="unretweet"]')) return;
     if (activeRepostBtn === actRepost) {
       closeRepostMenu();
       return;
     }
-    closeRepostMenu();
-    closeMoreMenu();
-    closeShareMenu();
+    openShareMenu(model, actRepost, true);
+  }
 
+  function showRepostFallback(model, actRepost) {
+    if (!actRepost.isConnected) return;
     const menu = document.createElement("div");
     menu.className = `sidepeek-repost-menu ${currentThemeClass()}`;
 
@@ -3247,8 +3254,10 @@
 
     // Position menu near button
     const rect = actRepost.getBoundingClientRect();
-    const menuWidth = 150;
-    const menuHeight = 90;
+    document.body.appendChild(menu);
+    // Layout dimensions ignore the opening scale animation.
+    const menuWidth = menu.offsetWidth;
+    const menuHeight = menu.offsetHeight;
 
     let top = rect.bottom + 6;
     if (top + menuHeight > window.innerHeight - 8) {
@@ -3279,7 +3288,7 @@
       handleQuoteAction(model);
     });
 
-    document.body.appendChild(menu);
+    actRepost.setAttribute("aria-expanded", "true");
     activeRepostMenu = menu;
     activeRepostBtn = actRepost;
   }
@@ -4647,7 +4656,7 @@
     if (!settingsLoaded) return;
     if (state.isResizing) return;
     if (event.target.closest?.('[data-sidex-native-reply-link]')) return;
-    if (event.target.closest?.("#layers, [data-base-ui-portal], [data-sidex-native-share], [data-sidex-native-more], #sidepeek-user-hovercard, .sidepeek-more-menu, .sidepeek-repost-menu")) return;
+    if (event.target.closest?.("#layers, [data-base-ui-portal], [data-sidex-native-share], [data-sidex-native-repost], [data-sidex-native-more], #sidepeek-user-hovercard, .sidepeek-more-menu, .sidepeek-repost-menu")) return;
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
     // If clicked inside our drawer or lightbox, don't handle as timeline click
@@ -4814,7 +4823,7 @@
     if (activeMoreBtn && !activeMoreBtn.contains(e.target) && !e.target.closest?.("#layers, [data-base-ui-portal], [data-sidex-native-more]")) {
       closeMoreMenu();
     }
-    if (activeShareBtn && !activeShareBtn.contains(e.target) && !e.target.closest?.("#layers, [data-base-ui-portal], [data-sidex-native-share], [data-sidex-native-more]")) {
+    if (activeShareBtn && !activeShareBtn.contains(e.target) && !e.target.closest?.("#layers, [data-base-ui-portal], [data-sidex-native-share], [data-sidex-native-repost], [data-sidex-native-more]")) {
       closeShareMenu();
     }
   }, true);
